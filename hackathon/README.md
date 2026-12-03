@@ -4,6 +4,8 @@ Before the Wire gives an accounts payable operator one decision to make before a
 
 All invoices, suppliers, transfers, and callback outcomes in the application are simulated. The exposure figure is the face value of invoices currently on hold.
 
+**[Watch the 48-second live demo (MP4)](https://raw.githubusercontent.com/jiroprudencio/confluent-streamhouse-ai-day/main/hackathon/brag-output/brag.mp4)** · [Demo poster](brag-output/brag.jpg)
+
 ## Try a Payment Run
 
 Open PowerShell in `hackathon/`. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed.
@@ -31,6 +33,8 @@ Both batches used the deployed Flink agent, a real MCP lookup, and committed Kaf
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [Meridian, 100 payments](demo/meridian-run.json) | 99 | 1 | S$186,400 | 130 ms | 37.22 s |
 | [Straits, 1,000 payments](demo/straits-run.json) | 999 | 1 | S$92,850 | 118 ms | 52.98 s |
+
+Across these two seeded cases, the ledger held **S$279,250 of S$279,250 in unverified payment value** before release. A total of **1,098 unaffected payments** cleared. This measures the two fictional account changes in the demo. Real-world loss prevention would require evaluation against historical payment and fraud outcomes.
 
 For Meridian, a callback confirming the old beneficiary version returned HTTP 409. Confirming the current version released the 100th payment. Repeating that confirmation created zero additional releases or audit events. The records above include the Kafka finding offset and the agent's MCP tool-call receipt.
 

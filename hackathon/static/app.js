@@ -95,7 +95,7 @@ function showLedger(snapshot) {
   };
   text("ledger-description", description[snapshot.status] ?? "Reading the payment ledger.");
   const elapsed = Number(snapshot.elapsed_ms);
-  text("batch-clock", "Ledger check · " + (snapshot.run_id && Number.isFinite(elapsed) ? (elapsed < 1000 ? elapsed.toFixed(1) + " ms" : (elapsed / 1000).toFixed(2) + " s") : "–"));
+  text("batch-clock", "Ledger check · " + (snapshot.elapsed_ms != null && Number.isFinite(elapsed) ? (elapsed < 1000 ? elapsed.toFixed(1) + " ms" : (elapsed / 1000).toFixed(2) + " s") : "–"));
 }
 
 function showEvents(events) {
@@ -143,7 +143,9 @@ function showCase(snapshot) {
   const approved = invoice.approved_version;
   const current = invoice.current_version;
   text("versions", approved != null && current != null ? "Approved v" + approved + " / current v" + current : "Awaiting versions");
-  text("agent-source", snapshot.mode === "live" ? "Confluent Streaming Agent" : "Local rehearsal");
+  const receipt = agent.mcp_query_confirmed && agent.mcp_receipt;
+  text("agent-source", receipt ? "MCP " + receipt.tool + " · " + receipt.latency_ms + " ms" : snapshot.mode === "live" ? "Confluent Streaming Agent" : "Local rehearsal");
+  el("agent-source").classList.toggle("confirmed", Boolean(receipt));
   const messages = {
     idle: "Waiting for the payment gate to report an exception.",
     pending: "Looking up supplier and invoice context for the changed beneficiary.",

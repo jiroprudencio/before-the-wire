@@ -148,3 +148,5 @@ footer { display: flex; justify-content: space-between; gap: 14px; margin: 15px 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+.result-title > .confirmed { background: #e4f2e7; color: #25553c; border-radius: 4px; padding: 3px 6px; font: 600 10px var(--mono); }
+.evidence { max-height: 87px; overflow-y: auto; scrollbar-width: thin; }
