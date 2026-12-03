@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102924">
+  <title>Before the Wire | Payment Control Room</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Before the Wire</div>
+      <span class="mast-divider"></span><span class="workspace">Payment operations</span>
+      <div class="mode-indicator"><span class="signal" aria-hidden="true"></span><span id="mode-indicator">Connecting</span></div>
+    </div>
+  </header>
+  <main>
+    <div class="heading-row">
+      <div><h1>Payment control room</h1><p class="intro">Catch a supplier’s bank change before the payment leaves.</p></div>
+      <div class="run-stamp"><small>Run ID</small><code id="run-id">Awaiting run</code></div>
+    </div>
+
+    <form id="scenario" class="scenario">
+      <div class="scenario-title"><span class="scenario-icon" aria-hidden="true">↗</span><span>Run scenario</span></div>
+      <label class="field supplier-field" for="supplier">Supplier to change<select id="supplier" name="supplier_id"><option>Loading suppliers…</option></select></label>
+      <label class="field" for="batch">Batch size<select id="batch" name="count"><option value="100">100 payments</option><option value="1000">1,000 payments</option></select></label>
+      <label class="field" for="mode">Execution<select id="mode" name="mode"><option value="local">Local rehearsal</option><option value="live">Live Confluent</option></select></label>
+      <button class="primary launch" type="submit" id="launch" disabled>Start batch <span aria-hidden="true">→</span></button>
+    </form>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <section aria-label="Batch totals" class="totals">
+      <div class="total total-main"><div class="kpi-label"><span class="diamond" aria-hidden="true"></span>Simulated exposure on hold</div><strong id="held-amount">S$0</strong><span id="exposure-foot">Singapore dollars</span></div>
+      <div class="total"><div class="kpi-label"><span class="legend-dot released"></span>Released</div><strong id="released">0</strong><span>Payments cleared</span></div>
+      <div class="total"><div class="kpi-label"><span class="legend-dot held"></span>On hold</div><strong id="held">0</strong><span>Awaiting verification</span></div>
+      <div class="total"><div class="kpi-label"><span class="legend-dot pending"></span>Pending</div><strong id="pending">0</strong><span>Awaiting gate check</span></div>
+    </section>
+
+    <div class="workbench">
+      <section class="panel ledger" aria-labelledby="ledger-title">
+        <div class="section-head"><div><h2 id="ledger-title">Payment ledger</h2><p id="ledger-description">Start a batch to see each payment clear the gate.</p></div><span id="ledger-state" class="pill">Ready</span></div>
+        <div id="grid" class="grid" aria-hidden="true"></div>
+        <div class="grid-caption"><span id="grid-key">Each tile represents one payment.</span><strong id="ledger-tally">0 / 0 checked</strong></div>
+        <div class="events-head"><h3>Event log</h3><span id="batch-clock">Ledger check · –</span></div>
+        <ol id="events" class="events" aria-label="Event log, most recent first"><li class="empty-event">Events will appear as the batch runs.</li></ol>
+      </section>
+
+      <section class="panel review" aria-labelledby="review-title">
+        <div class="section-head"><div><h2 id="review-title">Exception review</h2><p id="review-description">Supplier change investigation</p></div><span id="case-state" class="pill">Standby</span></div>
+        <div id="empty-case" class="empty-case">
+          <div class="gate-art" aria-hidden="true"><div class="wire wire-a"></div><div class="wire wire-b"></div><div class="wire wire-c"></div><div class="gate"></div><div class="terminal"></div></div>
+          <strong>No open exception</strong><p>Start a batch to introduce a beneficiary change and inspect the agent’s evidence.</p>
+        </div>
+        <div id="case" hidden>
+          <div class="source-note"><div class="minor">Incoming supplier note</div><blockquote id="note"></blockquote></div>
+          <div class="invoice-line"><div><span class="minor">Invoice</span><strong id="invoice-id">–</strong></div><div><span class="minor">Beneficiary record</span><strong id="versions">–</strong></div></div>
+          <div class="agent-result"><div class="result-title"><h3>Agent finding</h3><span id="agent-source"></span></div><p id="finding"></p><ul id="evidence" class="evidence"></ul></div>
+          <button id="verify" class="verify" type="button" hidden>Confirm simulated callback <span aria-hidden="true">→</span></button>
+          <p id="verification-detail" class="verification-detail"></p>
+        </div>
+      </section>
+    </div>
+    <footer><span class="footer-brand">Before the Wire</span><span>Simulated accounts payable · SGD</span></footer>
+  </main>
+  <noscript>JavaScript is required to run a payment scenario.</noscript>
+</body>
+</html>

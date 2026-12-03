@@ -1,0 +1,24 @@
+[project]
+name = "before-the-wire"
+version = "0.1.0"
+description = "A streaming accounts payable exception desk."
+requires-python = ">=3.11"
+dependencies = [
+    "confluent-kafka[avro,schema-registry]>=2.4,<4",
+    "fastapi>=0.110,<1",
+    "uvicorn[standard]>=0.29,<1",
+    "python-dotenv>=1,<2",
+    "requests>=2.31,<3",
+]
+
+[dependency-groups]
+dev = [
+    "black>=25",
+    "pytest>=8",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

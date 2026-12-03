@@ -1,0 +1,35 @@
+{
+  "run_id": "85a7383d21c34a7aaa8604590d1ac694",
+  "data": "synthetic",
+  "mode": "live",
+  "isolation": "read_committed",
+  "currency": "SGD",
+  "batch_size": 1000,
+  "supplier": "Straits Precision Components",
+  "incoming_note": "Could you route today's settlement for the Jurong spindle consignment to our updated account? Our finance office has moved banks.",
+  "invoice_id": "INV-3071",
+  "released_before_callback": 999,
+  "held_before_callback": 1,
+  "exposure_held_sgd": 92850.0,
+  "payment_gate_statement_ms": 7.1576,
+  "seconds_until_finding_observed": 52.98,
+  "agent": {
+    "status": "complete",
+    "summary": "Payment destination for INV-3071 (Jurong spindle consignment, SGD 92,850) must NOT be rerouted until Straits Precision Components is independently verified via the on-file callback ref 'Vendor master • Precision accounts desk • 0276', as the invoice record shows an unapproved post-approval modification.",
+    "evidence": [
+      "approved_version is 1 but current_version is 2, indicating the invoice record was altered after it was approved — consistent with a fraudulent bank-detail substitution attempt.",
+      "The untrusted notice requests a payment reroute citing a 'bank move', which directly aligns with the unapproved version change and matches a known Business Email Compromise pattern.",
+      "Kafka finding: btw_findings / partition 0 / offset 10",
+      "MCP tool response: queryData · 118 ms · call tooluse_UD0RtnumIGajKD5sxjzu4m"
+    ],
+    "source": "Confluent Flink Streaming Agent + RTCE MCP",
+    "mcp_query_confirmed": true,
+    "mcp_receipt": {
+      "tool": "queryData",
+      "tool_call_id": "tooluse_UD0RtnumIGajKD5sxjzu4m",
+      "latency_ms": 118,
+      "request_id": "85a7383d21c34a7aaa8604590d1ac694/CHANGE-85a7383d21c34a7aaa8604590d1ac694"
+    },
+    "case_id": "CHANGE-85a7383d21c34a7aaa8604590d1ac694"
+  }
+}

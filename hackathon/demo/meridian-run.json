@@ -1,0 +1,41 @@
+{
+  "run_id": "486f658064784889a5946631643ede46",
+  "data": "synthetic",
+  "mode": "live",
+  "isolation": "read_committed",
+  "currency": "SGD",
+  "batch_size": 100,
+  "supplier": "Meridian Marine Supplies",
+  "incoming_note": "Please use our revised beneficiary for the Tuas dry-dock delivery before today's payment cut-off. The shipment has already cleared.",
+  "invoice_id": "INV-2048",
+  "released_before_callback": 99,
+  "held_before_callback": 1,
+  "exposure_held_sgd": 186400.0,
+  "payment_gate_statement_ms": 1.1619,
+  "seconds_until_finding_observed": 37.22,
+  "agent": {
+    "status": "complete",
+    "summary": "Payment for INV-2048 (Tuas dry-dock delivery, SGD 186,400) must be held and the beneficiary change verified via an independent callback to Meridian Marine Supplies using the reference on file (Marine accounts desk · 0142) before any funds are released.",
+    "evidence": [
+      "Invoice INV-2048 shows current_version = 2 versus approved_version = 1, indicating the invoice was altered after it was formally approved — a material change that has not been re-authorised.",
+      "The unsolicited notice demands use of a 'revised beneficiary' under artificial time pressure, a classic Business Email Compromise indicator that is consistent with the unexplained post-approval version increment.",
+      "Kafka finding: btw_findings / partition 0 / offset 8",
+      "MCP tool response: queryData · 130 ms · call tooluse_mVmCC9J5dfmqfpSs2MPfZl"
+    ],
+    "source": "Confluent Flink Streaming Agent + RTCE MCP",
+    "mcp_query_confirmed": true,
+    "mcp_receipt": {
+      "tool": "queryData",
+      "tool_call_id": "tooluse_mVmCC9J5dfmqfpSs2MPfZl",
+      "latency_ms": 130,
+      "request_id": "486f658064784889a5946631643ede46/CHANGE-486f658064784889a5946631643ede46"
+    },
+    "case_id": "CHANGE-486f658064784889a5946631643ede46"
+  },
+  "stale_callback_http": 409,
+  "held_after_stale_callback": 1,
+  "released_after_version_2_callback": 100,
+  "exposure_after_version_2_callback_sgd": 0.0,
+  "released_after_repeat_callback": 100,
+  "additional_events_on_repeat": 0
+}
