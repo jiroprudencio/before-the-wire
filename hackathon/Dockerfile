@@ -14,7 +14,7 @@ RUN --mount=from=uv,source=/uv,target=/usr/local/bin/uv \
 COPY app.py wire_cloud.py ./
 COPY btw/ ./btw/
 COPY static/ ./static/
-COPY cloud/smoke.py ./cloud/smoke.py
+COPY cloud/smoke.py cloud/06-investigate.sql ./cloud/
 
 RUN groupadd --gid 10001 wire \
     && useradd --uid 10001 --gid wire --no-create-home wire \

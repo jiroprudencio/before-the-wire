@@ -68,6 +68,8 @@ The event log records the beneficiary change and the hold. The other suppliersâ€
 > [!NOTE]
 > The MCP time measures one lookup. The full investigation also waits for context to become available, model inference, and committed Kafka records. If the investigation is unavailable, the invoice stays on hold for the operator.
 
+In a live run, expand **Stream Lineage** beneath the batch totals to see which Kafka topics the deployed Flink statement reads and writes. Select **Open Stream Lineage in Confluent Cloud** to explore recent activity around the findings topic. [Follow the flow in Confluent Cloud](cloud/README.md#4-follow-the-payment-exception-in-stream-lineage)
+
 ## 4. Confirm the Callback
 
 Select **Confirm simulated callback**. This represents contacting the supplier through the accounts desk already on file and confirming the new beneficiary version. The ledger checks that version again before issuing a release receipt.
@@ -141,4 +143,4 @@ To copy the four deployed schemas, run the following command.
 (Get-Content -Raw cloud/01-context.sql, cloud/02-exceptions.sql, cloud/03-findings.sql, cloud/03-trace.sql) -join "`n" | Set-Clipboard
 ```
 
-The organisers ask entrants to write the marked business-impact answer and take their own Confluent UI screenshot. In **Stream Lineage**, select `btw_findings` to show its upstream exception stream and Flink statement. Check that your screenshot link opens in a signed-out browser before completing the [submission form](https://docs.google.com/forms/d/e/1FAIpQLSdVnsuIXqNPa0CYhAqQtu7dsNrNRrJ8Q9i3aPfpTX4z4-AhFw/viewform).
+The organisers ask entrants to write the marked business-impact answer and take their own Confluent UI screenshot. Capture the native graph with `btw_exceptions`, `btw-investigate-v1`, and `btw_findings` visible. Check that your screenshot link opens in a signed-out browser before completing the [submission form](https://docs.google.com/forms/d/e/1FAIpQLSdVnsuIXqNPa0CYhAqQtu7dsNrNRrJ8Q9i3aPfpTX4z4-AhFw/viewform).

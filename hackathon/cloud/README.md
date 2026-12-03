@@ -78,6 +78,14 @@ Leave the server running and open the [Python dashboard](http://127.0.0.1:8020).
 
 **Check the timing.** In two recorded smoke checks, the lookups took 64 ms and 179 ms. The corresponding end-to-end checks took 47.56 s and 76.91 s, including Kafka setup, Lightning Table visibility, model inference, and Flink transaction commits. The consumer reads committed Kafka records and matches each finding to its run and event.
 
+## 4. Follow the Payment Exception in Stream Lineage
+
+1. Start a **Live Confluent** batch. Once the finding arrives, expand **Stream Lineage** under the dashboard totals. **Deployed Flink SQL** shows the input and output declared by the deployed investigation statement.
+2. Select **Open Stream Lineage in Confluent Cloud**. You can also open the workshop cluster, select **Topics**, open `btw_findings`, and choose **View full lineage**.
+3. Select a time range that includes the run, such as **Last 1 hour**. Zoom out until you can follow `btw_exceptions` → `btw-investigate-v1` → `btw_findings`. The arrows show how exceptions reach the investigation and where Flink publishes its findings. The `btw_agent_trace` topic carries the agent’s tool activity.
+
+The native graph shows activity across the cluster during the selected period. For the invoice and lookup behind one finding, use the request ID from step 3. [Confluent Stream Lineage documentation](https://docs.confluent.io/cloud/current/stream-governance/stream-lineage.html)
+
 ## Run the Walkthrough Again or Stop the Investigation
 
 Start another batch from the dashboard to generate a fresh notice. The demo topics each use one partition. The consumer starts at each result topic’s current high watermark before publishing and decodes records with Schema Registry. A higher-volume implementation would need partition-aware consumers, durable offsets, and an outbox for exceptions.

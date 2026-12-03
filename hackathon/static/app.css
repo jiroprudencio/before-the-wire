@@ -150,3 +150,28 @@ footer { display: flex; justify-content: space-between; gap: 14px; margin: 15px 
 }
 .result-title > .confirmed { background: #e4f2e7; color: #25553c; border-radius: 4px; padding: 3px 6px; font: 600 10px var(--mono); }
 .evidence { max-height: 87px; overflow-y: auto; scrollbar-width: thin; }
+
+.lineage { margin: 0 0 15px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+.lineage summary { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 15px; cursor: pointer; list-style: none; }
+.lineage summary::-webkit-details-marker { display: none; }
+.lineage summary::after { content: ""; width: 7px; height: 7px; margin-left: 5px; border-bottom: 2px solid var(--green); border-right: 2px solid var(--green); transform: rotate(45deg); }
+.lineage[open] summary::after { transform: rotate(225deg); }
+.lineage summary strong { font-size: 14px; }
+#lineage-scope { margin-left: auto; color: var(--muted); font-size: 12px; }
+.lineage-body { border-top: 1px solid var(--line); padding: 12px 15px; }
+#lineage-provenance { margin-top: 12px; }
+#lineage-status { color: var(--muted); font-size: 13px; }
+#lineage-flows { list-style: none; padding: 0; margin: 10px 0; max-height: 290px; overflow: auto; }
+#lineage-flows:empty, .lineage-actions:has(> [hidden]:first-child + [hidden]) { display: none; }
+#lineage-flows li { display: flex; align-items: center; gap: 10px; margin: 5px 0; }
+.lineage-node { display: grid; min-width: 0; flex: 1; gap: 2px; padding: 8px 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 6px; }
+.lineage-node span { color: var(--muted); font-size: 11px; }
+.lineage-node code { color: var(--ink); overflow-wrap: anywhere; font: 600 12px/1.5 var(--mono); }
+.lineage-arrow { color: var(--green); }
+.lineage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 9px; font-size: 12px; }
+.lineage-actions a, .lineage-actions button { color: var(--green); font-size: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.lineage-actions button { background: transparent; border: 0; padding: 4px 0; }
+@media (max-width: 690px) {
+  #lineage-flows li { flex-direction: column; align-items: stretch; gap: 3px; }
+  .lineage-arrow { align-self: center; transform: rotate(90deg); }
+}

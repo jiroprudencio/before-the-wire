@@ -16,3 +16,4 @@ static/**
 !cloud/
 cloud/**
 !cloud/smoke.py
+!cloud/06-investigate.sql

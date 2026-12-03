@@ -176,6 +176,14 @@ def dashboard() -> FileResponse:
     return FileResponse(ROOT / "static" / "index.html")
 
 
+@app.get("/api/lineage")
+def stream_lineage() -> dict[str, Any]:
+    """Return the console link and the live deployment's declared topic flow."""
+    from btw.lineage import read_lineage
+
+    return read_lineage()
+
+
 @app.get("/api/state")
 def latest() -> dict[str, Any]:
     """Return the current dashboard state."""

@@ -38,6 +38,22 @@
       <div class="total"><div class="kpi-label"><span class="legend-dot pending"></span>Pending</div><strong id="pending">0</strong><span>Awaiting gate check</span></div>
     </section>
 
+    <details id="lineage" class="lineage" hidden>
+      <summary>
+        <strong>Stream Lineage</strong>
+        <span id="lineage-scope"></span>
+      </summary>
+      <div class="lineage-body" id="lineage-body">
+        <p id="lineage-status" role="status"></p>
+        <h3 id="lineage-provenance" hidden></h3>
+        <ul id="lineage-flows" aria-labelledby="lineage-provenance"></ul>
+        <div class="lineage-actions">
+          <a id="lineage-console" target="_blank" rel="noopener noreferrer" aria-label="Open Stream Lineage in Confluent Cloud (new tab)" hidden>Open Stream Lineage in Confluent Cloud <span aria-hidden="true">↗</span></a>
+          <button id="lineage-refresh" type="button" hidden>Refresh lineage</button>
+        </div>
+      </div>
+    </details>
+
     <div class="workbench">
       <section class="panel ledger" aria-labelledby="ledger-title">
         <div class="section-head"><div><h2 id="ledger-title">Payment ledger</h2><p id="ledger-description">Start a batch to see each payment clear the gate.</p></div><span id="ledger-state" class="pill">Ready</span></div>

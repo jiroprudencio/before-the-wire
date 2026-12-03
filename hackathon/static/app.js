@@ -24,6 +24,8 @@ let supplierSignature = "";
 let formInitialised = false;
 let eventSignature = "";
 let lastServerUpdate = 0;
+let lineageRunId = null;
+let lineageRequest = null;
 
 function text(id, value) {
   const node = el(id);
@@ -127,6 +129,115 @@ function showEvents(events) {
   el("events").replaceChildren(...rows);
 }
 
+function showLineageScope(snapshot) {
+  const panel = el("lineage");
+  const run = snapshot.mode === "live" ? snapshot.run_id : null;
+  if (!panel.hidden && run === lineageRunId) return;
+
+  panel.hidden = false;
+  lineageRunId = run;
+  lineageRequest?.abort();
+  lineageRequest = null;
+  el("lineage-body").setAttribute("aria-busy", "false");
+  el("lineage-provenance").hidden = true;
+  el("lineage-flows").replaceChildren();
+  el("lineage-console").hidden = true;
+  el("lineage-console").removeAttribute("href");
+  el("lineage-refresh").hidden = !run;
+  el("lineage-refresh").disabled = false;
+  text("lineage-scope", run ? "Kafka findings topic" : "Live runs only");
+  text("lineage-status", run
+    ? "Inspect the upstream data flow for btw_findings."
+    : "Start a batch in Live Confluent mode to inspect the findings topic in your cluster.");
+  if (run && panel.open) loadLineage();
+}
+
+function lineageNode(node) {
+  const card = document.createElement("div");
+  const type = document.createElement("span");
+  const name = document.createElement("code");
+  card.className = "lineage-node";
+  type.textContent = node.type;
+  name.textContent = node.name;
+  card.append(type, name);
+  return card;
+}
+
+function showLineageGraph(nodes, edges) {
+  const byId = new Map(nodes.map(node => [node.id, node]));
+  const paths = edges.filter(edge => byId.has(edge.source) && byId.has(edge.target))
+    .map(edge => [edge.source, edge.target]);
+  if (paths.length === 2) {
+    const [first, second] = paths;
+    if (first[1] === second[0]) paths.splice(0, 2, [...first, second[1]]);
+    else if (second[1] === first[0]) paths.splice(0, 2, [...second, first[1]]);
+  }
+  const connected = new Set(paths.flat());
+  for (const node of nodes) {
+    if (!connected.has(node.id)) paths.push([node.id]);
+  }
+  const rows = paths.map(path => {
+    const row = document.createElement("li");
+    path.forEach((id, i) => {
+      if (i > 0) {
+        const arrow = document.createElement("span");
+        arrow.className = "lineage-arrow";
+        arrow.textContent = "→";
+        arrow.setAttribute("aria-label", "flows to");
+        row.append(arrow);
+      }
+      row.append(lineageNode(byId.get(id)));
+    });
+    return row;
+  });
+  el("lineage-flows").replaceChildren(...rows);
+}
+
+async function loadLineage() {
+  if (!lineageRunId) return;
+  lineageRequest?.abort();
+  const controller = new AbortController();
+  lineageRequest = controller;
+  const body = el("lineage-body");
+  const link = el("lineage-console");
+  const button = el("lineage-refresh");
+  body.setAttribute("aria-busy", "true");
+  button.disabled = true;
+  text("lineage-status", "Reading topic lineage from Confluent Cloud…");
+  el("lineage-provenance").hidden = true;
+  el("lineage-flows").replaceChildren();
+  link.hidden = true;
+  link.removeAttribute("href");
+  try {
+    const result = await request("/api/lineage", { signal: controller.signal });
+    if (controller !== lineageRequest) return;
+    text("lineage-status", result.message);
+    if (result.status === "available" && result.nodes.length) {
+      const provenance = result.source === "flink_sql" ? "Deployed Flink SQL" : "Pipeline resources";
+      text("lineage-provenance", provenance);
+      el("lineage-provenance").hidden = false;
+      showLineageGraph(result.nodes, result.edges);
+    }
+    if (result.console_url) {
+      const url = new URL(result.console_url);
+      if (url.origin === "https://confluent.cloud" && !url.username && !url.password) {
+        link.href = url.href;
+        link.hidden = false;
+      }
+    }
+  } catch {
+    if (controller === lineageRequest) {
+      text("lineage-status", "The lineage service could not be reached. Refresh to try again.");
+    }
+  } finally {
+    if (controller === lineageRequest) {
+      body.setAttribute("aria-busy", "false");
+      button.disabled = false;
+      lineageRequest = null;
+    }
+  }
+}
+
 function showCase(snapshot) {
   const invoice = snapshot.invoice;
   const agent = snapshot.agent ?? {};
@@ -183,6 +294,7 @@ function render(snapshot) {
   showLedger(snapshot);
   showEvents(snapshot.events ?? []);
   showCase(snapshot);
+  showLineageScope(snapshot);
 }
 
 async function request(path, options) {
@@ -251,6 +363,10 @@ async function action(path, payload) {
   }
 }
 
+el("lineage").addEventListener("toggle", () => {
+  if (el("lineage").open) loadLineage();
+});
+el("lineage-refresh").addEventListener("click", loadLineage);
 el("scenario").addEventListener("submit", (event) => {
   event.preventDefault();
   action("/api/runs", {
