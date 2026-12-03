@@ -1,134 +1,144 @@
 # Before the Wire
 
-Before the Wire gives an accounts payable operator one decision to make before a payment batch leaves. Choose a supplier and start the batch. Its beneficiary changes after invoice approval. The ledger holds the affected payment, clears the others, and sends the exception to a Confluent Streaming Agent. The operator can inspect the evidence and simulate a callback to the contact already on file.
+Meridian Marine Supplies has a S$186,400 invoice in today’s payment batch. After the invoice is approved, a note asks accounts payable to send the money to a different bank account. It mentions a Tuas dry-dock delivery but gives no invoice number. Which payment should the operator hold, and can the other 99 go out?
 
-All invoices, suppliers, transfers, and callback outcomes in the application are simulated. The exposure figure is the face value of invoices currently on hold.
+In this walkthrough, you will run the batch, trace the note to an invoice, and release the held payment after a simulated callback. All suppliers, payments, and callback outcomes are fictional. The business risk is real. On 20 May 2026, the Singapore Police Force reported at least 66 cases involving requests to change vendors’ payment details since 1 January, with losses of at least S$19 million. [Singapore Police Force advisory](https://www.police.gov.sg/media-hub/news/2026/05/20260520_police_advisory_on_business_email_compromise_scams_involving_requests_to_update_vendors)
 
-## Run with Docker Compose
+## How the Decision Works
 
-With [Docker Compose](https://docs.docker.com/compose/install/) installed and Docker running, run the following commands from the repository root.
+The SQLite ledger compares the beneficiary version approved on each invoice with the version in the supplier record. A mismatch holds that payment immediately. In **Live Confluent** mode, the exception starts a Flink Streaming Agent investigation. The agent looks up the shipment through the Real-Time Context Engine’s read-only MCP tool and returns its finding to the operator.
+
+```mermaid
+flowchart TD
+    Gate{"Does the approved beneficiary version match the supplier record?"}
+    Gate -->|Yes| Release["Record the release in SQLite"]
+    Gate -->|No| Hold["Hold the invoice in SQLite"]
+    Hold --> Kafka["Kafka exception topic"]
+    Kafka --> Agent["Flink Streaming Agent"]
+    Context["Invoice and supplier Lightning Table"] -->|MCP queryData| Agent
+    Agent --> Finding["Kafka finding and tool-call evidence in the dashboard"]
+    Finding --> Callback["Operator confirms the current version by simulated callback"]
+    Callback -->|Version still matches| Release
+```
+
+## Prerequisites
+
+Start at the repository root and run `cd hackathon`. The commands below assume you are in that directory.
+
+| Route | What You Need | What You Will See |
+| --- | --- | --- |
+| Local rehearsal | [Docker Compose](https://docs.docker.com/compose/install/) with Docker running, or [uv](https://docs.astral.sh/uv/getting-started/installation/) for Python | The payment ledger, a locally generated finding, and a simulated callback. |
+| Live Confluent | A provisioned workshop and its credential card | The same ledger, a real Streaming Agent finding, and a receipt for the MCP lookup. Follow the [Confluent Cloud walkthrough](cloud/README.md) to deploy and start the live app, then continue at [2. Start a Payment Batch](#2-start-a-payment-batch). |
+
+## 1. Open the Payment Control Room
+
+Choose one of the two local launch methods.
+
+### Run with Docker Compose
 
 ```sh
-cd hackathon
 docker compose up --build -d
 ```
 
-Open the [Docker payment control room](http://127.0.0.1:8021), select **Local rehearsal** and **Meridian Marine Supplies**, and start a batch of 100. You should see **99 released**, **1 held**, and **S$186,400** awaiting verification. Docker installs the locked Python dependencies during the build. Rehearsal works from a fresh clone with only Docker installed.
+Open the [Docker payment control room](http://127.0.0.1:8021). On a fresh installation, the ledger shows zero payments and **Exception review** shows **No open exception**. If you have used it before, the dashboard opens your latest run.
 
-Run `docker compose logs -f app` to view logs and `docker compose down` to stop. The named volume keeps the SQLite ledger between runs. The dashboard binds to the loopback interface. Set `BTW_PORT` in your shell to choose a different host port.
-
-### Use Live Confluent
-
-Complete the [cloud deployment](cloud/README.md) first. From `hackathon/`, the live configuration mounts the adjacent workshop credential card as a read-only secret and uses a separate ledger volume. Set `F1_CREDS` to the absolute path of your card if you keep it elsewhere. On native Linux, run `export BTW_UID=$(id -u)` so the container can read your private card as its owner.
+### Run with Python
 
 ```sh
-docker compose -f compose.yaml -f compose.live.yaml up --build -d
-docker compose -f compose.yaml -f compose.live.yaml exec app python cloud/smoke.py
-```
-
-After the smoke check confirms a real MCP lookup, refresh the dashboard on port 8021 and select **Live Confluent**. Stop it with `docker compose -f compose.yaml -f compose.live.yaml down`. To return to rehearsal, start the base configuration again.
-
-## Run with Python
-
-Open PowerShell in `hackathon/`. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed.
-
-```powershell
 uv sync --locked
 uv run --locked uvicorn app:app --host 127.0.0.1 --port 8020
 ```
 
-Open [the payment control room](http://127.0.0.1:8020). **Local rehearsal** runs without credentials. For a cloud-backed investigation, complete the [Confluent setup](cloud/README.md) and select **Live Confluent**.
+Leave the terminal running and open the [Python payment control room](http://127.0.0.1:8020).
 
-## Try a Payment Run
+## 2. Start a Payment Batch
 
-| Operator Action | What to Look For |
-| --- | --- |
-| Select Meridian Marine Supplies and start 100 payments. | The supplier note mentions a Tuas dry-dock delivery and omits the invoice number. |
-| Inspect the payment ledger. | 99 payments clear. Invoice `INV-2048` accounts for S$186,400 of simulated exposure on hold. Its approval covers beneficiary version 1, and the current record is version 2. |
-| Read the agent finding. | In live mode, a Flink Streaming Agent uses a read-only MCP tool to look up the invoice and supplier context. The finding and its source appear beside the ledger. |
-| Confirm a successful simulated callback through the vendor master contact. | The ledger checks the verified version and records the final release once. The held exposure falls to S$0. |
-| Replay with Straits Precision Components or 1,000 payments. | The second supplier changes the shipment, invoice, and amount. A 1,000-payment batch still generates one exception. |
+1. Under **Supplier to change**, select **Meridian Marine Supplies**. Set **Batch size** to **100 payments**.
+2. Under **Execution**, select **Local rehearsal**, or **Live Confluent** if you have completed the cloud setup.
+3. Select **Start batch**. Watch **Released**, **On hold**, and **Simulated exposure on hold**. Once the ledger check finishes, you should see **99 released**, **1 on hold**, and **S$186,400** awaiting verification.
+
+The event log records the beneficiary change and the hold. The other suppliers’ payments can clear while the investigation is still running.
+
+## 3. Investigate the Held Payment
+
+1. Read the **Incoming supplier note** under **Exception review**. Find the shipment reference, *Tuas dry-dock delivery*.
+2. Compare **Invoice** and **Beneficiary record**. The shipment matches `INV-2048`. Accounts payable approved version 1, and the supplier record now shows version 2.
+3. Read **Agent finding**. In rehearsal, the finding is labelled **Local rehearsal**. In a live run, look for **MCP queryData**, the lookup time in milliseconds, and the Kafka finding offset in the evidence. To see the rows returned by the lookup, [inspect the tool call in Flink](cloud/README.md#3-inspect-the-tool-call-in-flink).
+
+> [!NOTE]
+> The MCP time measures one lookup. The full investigation also waits for context to become available, model inference, and committed Kafka records. If the investigation is unavailable, the invoice stays on hold for the operator.
+
+## 4. Confirm the Callback
+
+Select **Confirm simulated callback**. This represents contacting the supplier through the accounts desk already on file and confirming the new beneficiary version. The ledger checks that version again before issuing a release receipt.
+
+| Meridian Batch | Released | On Hold | Simulated Exposure on Hold |
+| --- | ---: | ---: | ---: |
+| Before the callback | 99 | 1 | S$186,400 |
+| After confirming version 2 | 100 | 0 | S$0 |
+
+In the recorded live run, confirming the old version returned HTTP 409 and kept the payment on hold. Repeating the valid confirmation created zero additional releases or audit events. [Meridian run record](demo/meridian-run.json)
+
+## Optional Challenge – Check a Larger Batch
+
+Start another batch with **Straits Precision Components** and **1,000 payments**. Read the note before looking at the finding. Which invoice is linked to the *Jurong spindle consignment*, and how much money should remain on hold?
+
+Open **Exception review** to check your answer. You should find `INV-3071`, with **S$92,850** on hold and **999** other payments released. This exercises 1,000 ledger checks and one agent investigation.
 
 ## Verified Live Runs
 
-Both batches used the deployed Flink agent, a real MCP lookup, and committed Kafka findings. The table reports individual runs on 3 December 2026. Finding time includes the model, Kafka commits, and polling from the dashboard API.
+Both runs below used the deployed agent and a run-specific MCP receipt on 3 December 2026. The final column measures the elapsed time from starting the batch until the dashboard API returned the finding.
 
-| Batch | Released Before Callback | Held | Simulated Exposure Held | MCP Lookup | Finding Observed |
+| Run Record | Released Before Callback | Held | Simulated Exposure Held | MCP Lookup | Finding Observed |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [Meridian, 100 payments](demo/meridian-run.json) | 99 | 1 | S$186,400 | 130 ms | 37.22 s |
 | [Straits, 1,000 payments](demo/straits-run.json) | 999 | 1 | S$92,850 | 118 ms | 52.98 s |
 
-Across these two seeded cases, the ledger held **S$279,250 of S$279,250 in unverified payment value** before release. A total of **1,098 unaffected payments** cleared. This measures the two fictional account changes in the demo. Real-world loss prevention would require evaluation against historical payment and fraud outcomes.
+Both affected payments stayed on hold at the release check, covering **S$279,250** in simulated exposure while **1,098 unaffected payments** cleared. Estimating real-world loss prevention would require historical payment and fraud outcomes.
 
-For Meridian, a callback confirming the old beneficiary version returned HTTP 409. Confirming the current version released the 100th payment. Repeating that confirmation created zero additional releases or audit events. The records above include the Kafka finding offset and the agent's MCP tool-call receipt.
+### Reproduce the Checks
 
-## How the Decision Works
+With `uv` installed, run the tests and the local benchmark from `hackathon/`.
 
-```mermaid
-flowchart LR
-    A[Simulated payment batch] --> G{Approved beneficiary version matches?}
-    G -->|Yes| R[Release receipt in SQLite]
-    G -->|No| H[Hold affected invoice]
-    H --> E[Kafka exception topic]
-    C[Supplier and invoice context] --> L[Kafka topic with Lightning Table]
-    E --> F[Flink AI_RUN_AGENT]
-    F -->|MCP queryData| L
-    L -->|Matching records| F
-    F --> D[Kafka findings topic]
-    D --> U[Payment control room]
-    H --> U
-    U -->|Simulated trusted callback| V{Verified version still current?}
-    V -->|Yes| R
-    V -->|No| H
-```
-
-The ledger makes the release decision in SQLite. The agent handles the part that requires interpretation – matching the words in the supplier notice to a shipment and explaining the mismatch to the operator. Only the exception enters the agent pipeline, so delays in the model or MCP lookup leave that payment on hold while eligible payments proceed. A unique release receipt for each run and invoice prevents duplicate releases.
-
-## Confluent Resources
-
-| Resource | Definition | Purpose |
-| --- | --- | --- |
-| `btw_invoice_context` | [Context schema](cloud/01-context.sql) | Kafka topic and Lightning Table holding synthetic supplier and invoice evidence. |
-| `btw_exceptions` | [Event schema](cloud/02-exceptions.sql) | One review request for the affected supplier, with a run ID and event ID for correlation. |
-| `btw_read_context` | [MCP tool](cloud/04-tool.sql) | Exposes the Real-Time Context Engine's read-only `queryData` capability to the agent. |
-| `btw_payment_investigator` | [Agent definition](cloud/05-agent.sql) | Uses the workshop model and the MCP tool to investigate the exception. |
-| `btw_findings` | [Result schema](cloud/03-findings.sql) and [stream processing query](cloud/06-investigate.sql) | Carries the correlated agent response back to the application. |
-
-The producer and consumer are application clients. The demo uses no managed source or sink connector.
-
-## Business Context
-
-In May 2026, the Singapore Police Force reported at least 66 cases and S$19 million in losses since 1 January involving requests to change vendors’ payment details. Its advisory recommends verifying changes through a separate channel. These figures describe the reported cases in Singapore. The app measures payment counts, elapsed time, and synthetic exposure on each run. [Singapore Police Force advisory](https://www.police.gov.sg/media-hub/news/2026/05/20260520_police_advisory_on_business_email_compromise_scams_involving_requests_to_update_vendors)
-
-## Operating Scope
-
-The local ledger and the single-partition demo topics are sized for a judging session. A production integration would need authenticated operators, independent callback evidence, durable delivery between the ledger and Kafka, a payment-provider idempotency contract, and load testing at the intended throughput. The 1,000-payment replay exercises one agent investigation while the ledger checks 1,000 invoices.
-
-Fresh clones need `git submodule update --init` from the repository root for the cloud workshop. The local rehearsal can run directly from `hackathon/`.
-
-## Reproduce the Checks
-
-Run these commands from `hackathon/`.
-
-```powershell
+```sh
 uv run --locked pytest -q
 uv run --locked python -m tests.benchmark
 ```
 
-The benchmark creates seven fresh batches at each size and times the local SQL release statement. It excludes the transaction commit, model, network, and dashboard. The tests exercise duplicate callbacks, stale versions, simultaneous release attempts, and API behaviour.
+The tests cover stale beneficiary versions, duplicate callbacks, simultaneous release attempts, and API behaviour. The benchmark times the local SQL release statement over seven fresh runs at each batch size. Transaction commits, cloud investigations, and dashboard updates fall outside that timing.
 
-## Submission Materials
+The demo stores the ledger locally and uses single-partition Kafka topics. A production integration would also need authenticated operators, independently recorded callback outcomes, durable delivery from the ledger to Kafka, and a payment provider that can recognise duplicate release requests. [Cloud resources and SQL](cloud/README.md)
 
-Use the [public application repository](https://github.com/jiroprudencio/confluent-streamhouse-ai-day/tree/main/hackathon) in the [hackathon submission form](https://docs.google.com/forms/d/e/1FAIpQLSdVnsuIXqNPa0CYhAqQtu7dsNrNRrJ8Q9i3aPfpTX4z4-AhFw/viewform). The app uses **Streaming Agents** and **Lightning Tables**. The MCP connection is a tool connection to Confluent's Real-Time Context Engine.
+## Run Again or Stop
 
-The commands below copy the technical fields from the deployed SQL. Run each from `hackathon/` before pasting its corresponding field.
+Select **Start batch** to create a new run. Each batch has its own run ID and release receipts.
+
+- **Local Docker rehearsal.** Run `docker compose down` in `hackathon/`. The named volume preserves the ledger for your next session.
+- **Python.** Press **Ctrl+C** in the terminal running Uvicorn.
+- **Live Confluent.** Stop the app and the separately running Flink statement using the [cloud shutdown instructions](cloud/README.md#run-the-walkthrough-again-or-stop-the-investigation). The live Docker configuration uses its own ledger volume.
+
+## Troubleshooting
+
+| What You See | What to Check |
+| --- | --- |
+| The dashboard does not open. | Use port **8021** for Docker or **8020** for Python. For Docker, run `docker compose ps` and `docker compose logs -f app` from `hackathon/`. If 8021 is occupied, set `BTW_PORT` in your shell before starting Compose and open that port. |
+| A live lookup was expected, but the finding says **Local rehearsal**. | Complete the live smoke check in the environment that serves the dashboard. Refresh the page, choose **Live Confluent**, and start a new batch. |
+| One payment is held and the finding has not appeared. | Check **Event log** for the hold. In a live run, the finding can arrive later. If lookup fails, check the Flink statement and the MCP connection using the [cloud walkthrough](cloud/README.md). |
+
+## Hackathon Submission Materials
+
+The app uses Confluent Streaming Agents and Lightning Tables. The producer and consumer connect directly to Kafka, and the agent uses an MCP connection to the Real-Time Context Engine. Use the [public application repository](https://github.com/jiroprudencio/confluent-streamhouse-ai-day/tree/main/hackathon) for the repository field.
+
+To copy the Flink query in PowerShell, run the following command from `hackathon/`.
 
 ```powershell
-# Flink stream processing query
 Get-Content -Raw cloud/06-investigate.sql | Set-Clipboard
+```
 
-# Table schemas
+To copy the four deployed schemas, run the following command.
+
+```powershell
 (Get-Content -Raw cloud/01-context.sql, cloud/02-exceptions.sql, cloud/03-findings.sql, cloud/03-trace.sql) -join "`n" | Set-Clipboard
 ```
 
-The organisers ask the entrant to write the marked business-impact field and take the Confluent UI screenshot personally. In the workshop cluster, open **Stream Lineage**, select `btw_findings`, and show its upstream `btw_exceptions` stream and the Flink statement. The form also accepts a screenshot of the app in Confluent UI. Share the original screenshot through a public-view link, check the link in a signed-out browser, and enter your own contact and consent details.
+The organisers ask entrants to write the marked business-impact answer and take their own Confluent UI screenshot. In **Stream Lineage**, select `btw_findings` to show its upstream exception stream and Flink statement. Check that your screenshot link opens in a signed-out browser before completing the [submission form](https://docs.google.com/forms/d/e/1FAIpQLSdVnsuIXqNPa0CYhAqQtu7dsNrNRrJ8Q9i3aPfpTX4z4-AhFw/viewform).
