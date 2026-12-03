@@ -30,6 +30,8 @@ The public run records contain the Streaming Agent’s finding, Kafka offset, MC
 
 To produce a fresh receipt and inspect the four Avro schemas, Lightning Table, and native Stream Lineage graph in your own Confluent Cloud organisation, follow the [independent live deployment walkthrough](hackathon/cloud/README.md).
 
+We also tested the public clone with fresh Docker volumes. The credential-free rehearsal cleared 99 of 100 payments before callback. Using a private credential card for the running workshop, the live container matched a previously unseen invoice in its smoke check, then held the S$92,850 Straits invoice in a separate 1,000-payment batch. The live batch finding appeared after 56.65 seconds, including a 166 ms MCP lookup. [Clean-checkout verification and receipts](hackathon/demo/judge-verification.json)
+
 ## Preview the F1 Workshop
 
 From the repository root in PowerShell, initialise the pinned workshop, enter its directory, and launch the Pit Wall with simulated data. Install `uv` first if needed.
