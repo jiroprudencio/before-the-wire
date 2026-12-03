@@ -8,22 +8,18 @@ In this walkthrough, you will run the batch, trace the note to an invoice, and r
 
 The SQLite ledger compares the beneficiary version approved on each invoice with the version in the supplier record. A mismatch holds that payment immediately. In **Live Confluent** mode, the exception starts a Flink Streaming Agent investigation. The agent looks up the shipment through the Real-Time Context Engine’s read-only MCP tool and returns its finding to the operator.
 
-```mermaid
-flowchart TD
-    Gate{"Does the approved beneficiary version match the supplier record?"}
-    Gate -->|Yes| Release["Record the release in SQLite"]
-    Gate -->|No| Hold["Hold the invoice in SQLite"]
-    Hold --> Kafka["Kafka exception topic"]
-    Kafka --> Agent["Flink Streaming Agent"]
-    Context["Invoice and supplier Lightning Table"] -->|MCP queryData| Agent
-    Agent --> Finding["Kafka finding and tool-call evidence in the dashboard"]
-    Finding --> Callback["Operator confirms the current version by simulated callback"]
-    Callback -->|Version still matches| Release
-```
+![The SQLite ledger holds the affected payment. A Flink Streaming Agent looks up the invoice in a Lightning Table through MCP and sends its finding to the operator. The ledger rechecks the beneficiary after the callback.](docs/images/before-the-wire.svg)
+
+[View the workflow at full size](docs/images/before-the-wire.svg) · [Download the editable draw.io diagram](docs/images/before-the-wire.drawio)
 
 ## Prerequisites
 
-Start at the repository root and run `cd hackathon`. The commands below assume you are in that directory.
+From a fresh terminal, clone the repository and enter the hackathon folder. If you already have a clone, run `cd hackathon` from its root.
+
+```sh
+git clone https://github.com/jiroprudencio/confluent-streamhouse-ai-day.git
+cd confluent-streamhouse-ai-day/hackathon
+```
 
 | Route | What You Need | What You Will See |
 | --- | --- | --- |
@@ -68,7 +64,7 @@ Expand **99 released payments** to inspect the actual release receipts, 20 per p
 > [!NOTE]
 > The MCP time measures one lookup. The full investigation also waits for context to become available, model inference, and committed Kafka records. If the investigation is unavailable, the invoice stays on hold for the operator.
 
-In a live run, **Stream Lineage** below the ledger shows which Kafka topics the deployed Flink statement reads and writes. Select **Open in Confluent** to explore recent activity around the findings topic. [Follow the flow in Confluent Cloud](cloud/README.md#4-follow-the-payment-exception-in-stream-lineage)
+In a live run, **Stream Lineage** below the ledger shows which Kafka topics the deployed Flink statement reads and writes. Select **Open in Confluent** to explore recent activity around the findings topic. [View the live demo’s Stream Lineage screenshot](https://drive.google.com/file/d/1nYu55-tuR2cN65I06QnjLIADCwvQiNl3/view) · [Follow the flow in Confluent Cloud](cloud/README.md#4-follow-the-payment-exception-in-stream-lineage)
 
 ## 4. Confirm the Callback
 
@@ -99,6 +95,8 @@ Both runs below used the deployed agent and a run-specific MCP receipt on 3 Dece
 Both affected payments stayed on hold at the release check, covering **S$279,250** in simulated exposure while **1,098 unaffected payments** cleared. Estimating real-world loss prevention would require historical payment and fraud outcomes.
 
 ### Reproduce the Checks
+
+An independent clone was tested with fresh Docker volumes in local and live modes. The live run held the S$92,850 Straits invoice, released the other 999 payments, and recorded a 166 ms MCP lookup. [Clean-checkout verification and receipts](demo/judge-verification.json)
 
 With `uv` installed, run the tests and the local benchmark from `hackathon/`.
 

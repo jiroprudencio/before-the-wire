@@ -1,6 +1,6 @@
 # Before the Wire on Confluent Cloud
 
-Follow one supplier notice from Kafka to a verified invoice match in **your own Confluent Cloud organisation**. You’ll deploy a Flink Streaming Agent, give it read-only access to an invoice Lightning Table through the Model Context Protocol (MCP), and inspect the receipt for its lookup. The invoices, bank changes, and payments are simulated. The [local rehearsal and recorded live runs](../../README.md#start-before-the-wire) are available without cloud credentials.
+Follow one supplier notice from Kafka to a verified invoice match in **your own Confluent Cloud organisation**. You’ll deploy a Flink Streaming Agent, give it read-only access to an invoice Lightning Table through the Model Context Protocol (MCP), and inspect the receipt for its lookup. The invoices, bank changes, and payments are simulated. You can also try the [local rehearsal](../README.md#1-open-the-payment-control-room) and inspect the [recorded live runs](../README.md#verified-live-runs) without cloud credentials.
 
 ## Prerequisites
 
