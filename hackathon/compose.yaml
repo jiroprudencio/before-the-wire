@@ -1,0 +1,18 @@
+name: before-the-wire
+
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${BTW_PORT:-8021}:8020"
+    volumes:
+      - ledger:/app/.state
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8020/api/state', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+
+volumes:
+  ledger:

@@ -4,7 +4,31 @@ Before the Wire gives an accounts payable operator one decision to make before a
 
 All invoices, suppliers, transfers, and callback outcomes in the application are simulated. The exposure figure is the face value of invoices currently on hold.
 
-## Try a Payment Run
+## Run with Docker Compose
+
+With [Docker Compose](https://docs.docker.com/compose/install/) installed and Docker running, run the following commands from the repository root.
+
+```sh
+cd hackathon
+docker compose up --build -d
+```
+
+Open the [Docker payment control room](http://127.0.0.1:8021), select **Local rehearsal** and **Meridian Marine Supplies**, and start a batch of 100. You should see **99 released**, **1 held**, and **S$186,400** awaiting verification. Docker installs the locked Python dependencies during the build. Rehearsal works from a fresh clone with only Docker installed.
+
+Run `docker compose logs -f app` to view logs and `docker compose down` to stop. The named volume keeps the SQLite ledger between runs. The dashboard binds to the loopback interface. Set `BTW_PORT` in your shell to choose a different host port.
+
+### Use Live Confluent
+
+Complete the [cloud deployment](cloud/README.md) first. From `hackathon/`, the live configuration mounts the adjacent workshop credential card as a read-only secret and uses a separate ledger volume. Set `F1_CREDS` to the absolute path of your card if you keep it elsewhere. On native Linux, run `export BTW_UID=$(id -u)` so the container can read your private card as its owner.
+
+```sh
+docker compose -f compose.yaml -f compose.live.yaml up --build -d
+docker compose -f compose.yaml -f compose.live.yaml exec app python cloud/smoke.py
+```
+
+After the smoke check confirms a real MCP lookup, refresh the dashboard on port 8021 and select **Live Confluent**. Stop it with `docker compose -f compose.yaml -f compose.live.yaml down`. To return to rehearsal, start the base configuration again.
+
+## Run with Python
 
 Open PowerShell in `hackathon/`. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed.
 
@@ -14,6 +38,8 @@ uv run --locked uvicorn app:app --host 127.0.0.1 --port 8020
 ```
 
 Open [the payment control room](http://127.0.0.1:8020). **Local rehearsal** runs without credentials. For a cloud-backed investigation, complete the [Confluent setup](cloud/README.md) and select **Live Confluent**.
+
+## Try a Payment Run
 
 | Operator Action | What to Look For |
 | --- | --- |

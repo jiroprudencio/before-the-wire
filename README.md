@@ -1,7 +1,7 @@
 # Confluent Streamhouse AI Hackathon
 
 - [Workshop](quickstart-streamhouse/) contains Confluent’s official quickstart, pinned as a Git submodule. Follow the [F1 walkthrough](quickstart-streamhouse/docs/agentic-pit-decisions/walkthrough.md) here.
-- [Hackathon](hackathon/) is the workspace for the original project.
+- [Before the Wire](hackathon/) is the hackathon app. From the repository root, run `docker compose -f hackathon/compose.yaml up --build -d`, then open the [payment control room](http://127.0.0.1:8021).
 
 ## Run the Workshop Locally
 
