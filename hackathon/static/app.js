@@ -11,6 +11,8 @@ const labels = { idle: "Ready", processing: "Checking", held: "Hold active", ver
 const pageSize = 20;
 
 let state = null;
+let runId = new URLSearchParams(location.search).get("run_id");
+let missingRun = false;
 let busy = false;
 let connected = false;
 let ws = null;
@@ -74,6 +76,11 @@ function configureForm(snapshot) {
 }
 
 function showConnection() {
+  if (missingRun) {
+    text("mode-indicator", "Batch unavailable");
+    document.querySelector(".signal").classList.add("offline");
+    return;
+  }
   el("mode-indicator").textContent = connected
     ? (state?.run_id ? modeLabel(state.mode) : "Control room online")
     : "Reconnecting…";
@@ -224,14 +231,15 @@ function showLineageScope(snapshot) {
   el("lineage-provenance").hidden = true;
   el("lineage-flows").replaceChildren();
   text("lineage-preview", "");
+  el("lineage-recorded").hidden = Boolean(run);
   el("lineage-console").hidden = true;
   el("lineage-console").removeAttribute("href");
   el("lineage-refresh").hidden = !run;
   el("lineage-refresh").disabled = false;
-  text("lineage-scope", run ? "Kafka findings topic" : "Live runs only");
+  text("lineage-scope", run ? "Kafka findings topic" : "");
   text("lineage-status", run
     ? "Inspect the upstream data flow for btw_findings."
-    : "Start a batch in Live Confluent mode to inspect the findings topic in your cluster.");
+    : "The screenshot shows how a payment exception reached the Flink statement and findings topic in a recorded Confluent Cloud run.");
   if (run) loadLineage();
 }
 
@@ -323,6 +331,34 @@ async function loadLineage() {
   }
 }
 
+function showReceipt(receipt) {
+  el("receipt").hidden = !receipt;
+  const fields = el("receipt-fields");
+  fields.replaceChildren();
+  if (!receipt) return;
+  const hasLatency = Number.isFinite(receipt.latency_ms);
+  text("receipt-label", "MCP receipt · " + receipt.tool + (hasLatency ? " · " + receipt.latency_ms + " ms" : ""));
+  const match = receipt.matched_invoice;
+  const entries = [
+    ["Tool", receipt.tool],
+    ["Lookup time", hasLatency ? receipt.latency_ms + " ms" : null],
+    ["Tool call ID", receipt.tool_call_id],
+    ["Request ID", receipt.request_id],
+    ["Returned invoice", match?.invoice_id],
+    ["Returned supplier", match?.supplier_id],
+    ["Approved at lookup", match?.approved_version != null ? "v" + match.approved_version : null],
+    ["Current at lookup", match?.current_version != null ? "v" + match.current_version : null],
+  ];
+  for (const [label, value] of entries) {
+    if (value == null) continue;
+    const term = document.createElement("dt");
+    const detail = document.createElement("dd");
+    term.textContent = label;
+    detail.textContent = value;
+    fields.append(term, detail);
+  }
+}
+
 function showCase(snapshot) {
   const invoice = snapshot.invoice;
   const agent = snapshot.agent ?? {};
@@ -339,35 +375,36 @@ function showCase(snapshot) {
   text("current-version", current != null ? "v" + current : "–");
   text("current-version-label", verified ? "Current · verified" : "Current · unverified");
   el("current-record").classList.toggle("attention", !verified);
-  const receipt = agent.mcp_query_confirmed && agent.mcp_receipt;
+  const receipt = snapshot.mode === "live" && agent.mcp_query_confirmed === true && agent.mcp_receipt;
   text("agent-source", modeLabel(snapshot.mode));
   text("finding-title", verified ? "Investigation record" : "Agent finding");
   const messages = {
     idle: "Waiting for the payment gate to report an exception.",
     pending: "Looking up supplier and invoice context for the changed beneficiary.",
-    unavailable: "The agent could not complete its review.",
+    unavailable: agent.summary || "The agent could not complete its review.",
     complete: "Investigation complete.",
   };
-  const evidence = Array.isArray(agent.evidence) ? [...agent.evidence] : [];
+  const evidence = Array.isArray(agent.evidence) ? agent.evidence : [];
   const matched = agent.status === "complete" && invoice.shipment_ref && agent.summary &&
     (snapshot.mode === "local" || receipt) &&
     invoice.request_text?.toLowerCase().includes(invoice.shipment_ref.toLowerCase());
-  if (matched) {
-    text("finding", "The " + invoice.shipment_ref + " matches " + invoice.id + ".");
-    evidence.unshift(agent.summary);
-  } else {
-    text("finding", agent.summary || messages[agent.status] || "Waiting for a finding.");
-  }
-  if (receipt?.request_id) evidence.push("Request ID · " + receipt.request_id);
-  text("receipt-label", receipt
-    ? "MCP receipt · " + receipt.tool + (Number.isFinite(receipt.latency_ms) ? " · " + receipt.latency_ms + " ms" : "")
-    : snapshot.mode === "live" ? "Investigation evidence" : "Rehearsal evidence");
-  el("receipt").hidden = !evidence.length;
+  text("finding", matched ? "The " + invoice.shipment_ref + " matches " + invoice.id + "." :
+    messages[agent.status] || "Waiting for a finding.");
+  let commentaryLabel = "Agent commentary";
+  if (snapshot.mode === "local") commentaryLabel = "Rehearsal evidence";
+  else if (!Object.hasOwn(agent, "kafka_finding")) commentaryLabel = "Agent commentary and archived notes";
+  text("commentary-label", commentaryLabel);
+  el("commentary").hidden = agent.status !== "complete" || !(agent.summary || evidence.length);
+  text("commentary-summary", agent.summary);
   el("evidence").replaceChildren(...evidence.map((item) => {
     const li = document.createElement("li");
-    li.textContent = typeof item === "string" ? item : JSON.stringify(item);
+    li.textContent = item;
     return li;
   }));
+  showReceipt(receipt);
+  const kafka = agent.kafka_finding;
+  el("kafka-finding").hidden = !kafka;
+  if (kafka) text("kafka-finding", "Kafka finding · " + kafka.topic + " · partition " + kafka.partition + " · offset " + kafka.offset);
   el("verify").hidden = !(snapshot.status === "held" && snapshot.held > 0);
   el("verify").disabled = busy;
   text("verification-detail", verified
@@ -380,6 +417,7 @@ function showCase(snapshot) {
 function render(snapshot) {
   if (!snapshot || typeof snapshot.status !== "string") return;
   if (state?.run_id !== snapshot.run_id) {
+    el("commentary").open = false;
     el("receipt").open = false;
     el("released-payments").open = false;
   }
@@ -409,21 +447,58 @@ async function request(path, options) {
   if (!response.ok) {
     const problem = await response.json().catch(() => ({}));
     const detail = typeof problem.detail === "string" ? problem.detail : "HTTP " + response.status;
-    throw new Error(detail);
+    const error = new Error(detail);
+    error.status = response.status;
+    throw error;
   }
   return response.json();
 }
 
+function runUrl(id) {
+  const url = new URL(location.href);
+  url.searchParams.set("run_id", id);
+  return url;
+}
+
+function showMissingRun() {
+  missingRun = true;
+  state = null;
+  ws?.close();
+  el("open-batch").disabled = true;
+  el("verify").hidden = true;
+  if (el("batch-dialog").open) el("batch-dialog").close();
+  reportError("This batch could not be found in this ledger.");
+  const link = document.createElement("a");
+  link.href = location.pathname;
+  link.textContent = "Return to the payment control room";
+  el("error").append(" ", link);
+  showConnection();
+}
+
 async function refresh() {
-  if (pollBusy) return;
+  if (pollBusy || missingRun) return;
   pollBusy = true;
   const started = performance.now();
   try {
-    const update = await request("/api/state");
+    const path = runId === null ? "/api/state" : "/api/runs/" + encodeURIComponent(runId);
+    const update = await request(path);
+    if (runId === null && update.run_id) {
+      runId = update.run_id;
+      history.replaceState(null, "", runUrl(runId));
+    }
+    if (runId !== null && update.run_id !== runId) {
+      showMissingRun();
+      return;
+    }
     connected = true;
     if (lastServerUpdate <= started) { lastServerUpdate = performance.now(); render(update); }
     showConnection();
-  } catch {
+    if (runId && !ws) subscribe();
+  } catch (error) {
+    if (runId !== null && error.status === 404) {
+      showMissingRun();
+      return;
+    }
     connected = false;
     showConnection();
   } finally {
@@ -432,10 +507,14 @@ async function refresh() {
 }
 
 function subscribe() {
-  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  const url = new URL("/ws", location.href);
+  url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+  url.searchParams.set("run_id", runId);
+  ws = new WebSocket(url);
   ws.addEventListener("message", (message) => {
     try {
       const snapshot = JSON.parse(message.data);
+      if (missingRun || snapshot.run_id !== runId) return;
       connected = true;
       lastServerUpdate = performance.now();
       render(snapshot);
@@ -443,12 +522,11 @@ function subscribe() {
       refresh();
     }
   });
-  ws.addEventListener("open", () => { connected = true; showConnection(); refresh(); });
+  ws.addEventListener("open", () => { connected = true; showConnection(); });
   ws.addEventListener("close", () => {
+    ws = null;
     connected = false;
     showConnection();
-    refresh();
-    setTimeout(subscribe, 2000);
   });
   ws.addEventListener("error", () => ws.close());
 }
@@ -459,7 +537,11 @@ async function action(path, payload) {
   reportError();
   if (state) render(state);
   try {
-    await request(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const result = await request(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    if (path === "/api/runs") {
+      location.assign(runUrl(result.run_id));
+      return true;
+    }
     await refresh();
     return true;
   } catch (error) {
@@ -497,6 +579,8 @@ el("verify").addEventListener("click", () => {
 });
 el("ledger-state").setAttribute("aria-live", "polite");
 el("case-state").setAttribute("aria-live", "polite");
-refresh();
-subscribe();
-setInterval(() => { if (ws?.readyState !== WebSocket.OPEN) refresh(); }, 1500);
+el("open-batch").disabled = true;
+if (["", ".", ".."].includes(runId)) showMissingRun();
+else refresh();
+// An empty landing page is a batch launcher. Only a pinned tab follows updates.
+setInterval(() => { if ((!state || runId) && ws?.readyState !== WebSocket.OPEN) refresh(); }, 1500);

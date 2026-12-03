@@ -126,6 +126,11 @@ details[open] > summary .chevron { transform: rotate(45deg) translate(-1px,-1px)
 .verify { width: 100%; margin-top: 9px; }
 .receipt { border-top: 1px solid var(--line); margin-top: 15px; }
 .receipt > summary { padding: 12px 2px 0; font: 400 13px/1.5 var(--mono); color: var(--slate); }
+#commentary-summary { margin-top: 9px; overflow-wrap: anywhere; }
+#receipt-fields { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 10px 0 0; font-size: 14px; }
+#receipt-fields dt { color: var(--slate); }
+#receipt-fields dd { margin: 0; overflow-wrap: anywhere; }
+#kafka-finding { margin-top: 12px; color: var(--slate); font: 400 12px/1.5 var(--mono); overflow-wrap: anywhere; }
 .evidence { padding-left: 18px; font-size: 14px; overflow-wrap: anywhere; margin: 10px 0 0; }
 .evidence li + li { margin-top: 5px; }
 .lineage-strip { display: flex; align-items: baseline; justify-content: space-between; gap: 12px 20px; margin-top: 20px; padding: 0 clamp(16px, 1.8vw, 27px); }
@@ -138,7 +143,7 @@ details[open] > summary .chevron { transform: rotate(45deg) translate(-1px,-1px)
 .lineage-preview { font: 400 clamp(11px, .95vw, 14px)/1.5 var(--mono); overflow-wrap: anywhere; }
 .lineage-hint { font-size: 13px; color: var(--slate); }
 .lineage-strip summary:has(.lineage-preview:not(:empty)) .lineage-hint { display: none; }
-#lineage-console { flex: none; font-size: 14px; }
+.lineage-strip > a { flex: none; font-size: 14px; }
 .lineage-body { padding: 0 0 16px; }
 #lineage-status { color: var(--slate); font-size: 14px; }
 #lineage-provenance { margin-top: 12px; }
@@ -187,7 +192,7 @@ select { max-width: 100%; width: 100%; border: 1px solid var(--slate); border-ra
   .panel { padding: 20px; }
   .lineage-strip { flex-wrap: wrap; }
   .lineage-strip details { flex-basis: 100%; }
-  #lineage-console { margin: -8px 0 12px; }
+  .lineage-strip > a { margin: -8px 0 12px; }
 }
 @media (max-width: 600px) {
   .shell { padding-inline: 16px; }

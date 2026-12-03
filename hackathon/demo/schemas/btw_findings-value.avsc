@@ -1,0 +1,1 @@
+{"type":"record","name":"btw_findings_value","namespace":"org.apache.flink.avro.generated.record","fields":[{"name":"run_id","type":["null","string"],"default":null},{"name":"event_id","type":["null","string"],"default":null},{"name":"agent_response","type":["null","string"],"default":null}]}

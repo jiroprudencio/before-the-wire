@@ -49,21 +49,26 @@ async def investigate_run(ledger: Ledger, run: str) -> None:
                 or not all(isinstance(value, str) for value in result["evidence"])
             ):
                 raise ValueError("Unmatched or invalid cloud response.")
-            evidence: list[str] = result["evidence"].copy()
-            if all(k in result for k in ("topic", "partition", "offset")):
-                evidence.append(
-                    f"Kafka finding: {result['topic']} / partition {result['partition']} / offset {result['offset']}"
-                )
-            receipt: dict[str, Any] | None = None
-            if result.get("mcp_query_confirmed") is True and isinstance(
-                result.get("mcp_receipt"), dict
-            ):
-                receipt = result["mcp_receipt"]
-                evidence.append(
-                    f"MCP tool response: {receipt['tool']} · {receipt['latency_ms']} ms · call {receipt['tool_call_id']}"
-                )
+            broker_fields: tuple[str, ...] = ("topic", "partition", "offset")
+            kafka_finding: dict[str, Any] | None = (
+                {field: result[field] for field in broker_fields}
+                if all(field in result for field in broker_fields)
+                else None
+            )
+            receipt: dict[str, Any] | None = (
+                result.get("mcp_receipt")
+                if result.get("mcp_query_confirmed") is True
+                and isinstance(result.get("mcp_receipt"), dict)
+                else None
+            )
             ledger.review(
-                run, "complete", result["summary"], evidence, result["source"], receipt
+                run,
+                "complete",
+                result["summary"],
+                result["evidence"],
+                result["source"],
+                receipt,
+                kafka_finding,
             )
         else:
             await asyncio.sleep(0.8)

@@ -2,7 +2,7 @@
 
 https://github.com/user-attachments/assets/5118ba1b-65a2-43f5-8ead-aeb662f36d98
 
-Watch a live Confluent investigation hold one simulated payment while 99 others clear. The 25-second recording condenses the wait for the agent. [Download the demo (MP4)](demo/before-the-wire.mp4?raw=true)
+The ledger holds a simulated S$186,400 payment while 99 others clear. A Confluent Streaming Agent then matches the supplier’s note to the held invoice. The 25-second recording shows the submitted dashboard and condenses the wait for that investigation. [Download the demo (MP4)](demo/before-the-wire.mp4?raw=true)
 
 Meridian Marine Supplies has a S$186,400 invoice in today’s payment batch. After the invoice is approved, a note asks accounts payable to send the money to a different bank account. It mentions a Tuas dry-dock delivery but gives no invoice number. Which payment should the operator hold, and can the other 99 go out?
 
@@ -37,7 +37,7 @@ Choose one of the two local launch methods.
 ### Run with Docker Compose
 
 ```sh
-docker compose up --build -d
+docker compose up --build -d --wait
 ```
 
 Open the [Docker payment control room](http://127.0.0.1:8021). On a fresh installation, the ledger shows zero payments and **Exception review** shows **No open exception**. If you have used it before, the dashboard opens your latest run.
@@ -57,18 +57,18 @@ Leave the terminal running and open the [Python payment control room](http://127
 2. Under **Execution**, select **Local rehearsal**, or **Live Confluent** if you have completed the cloud setup.
 3. Select **Start batch**. Watch **Released**, **On hold**, and **Simulated exposure on hold**. Once the ledger check finishes, you should see **99 released**, **1 on hold**, and **S$186,400** awaiting verification.
 
-Expand **99 released payments** to inspect the actual release receipts, 20 per page. The held invoice stays in the highlighted row. Expand **Event log** below the workspace to see when the beneficiary changed and when the ledger placed the hold.
+The dashboard URL now identifies this batch. Bookmark it to return to the same invoice, or start another batch in a second tab to compare the two. Expand **99 released payments** to inspect the release receipts, 20 per page. **Event log** shows when the beneficiary changed and when the ledger placed the hold.
 
 ## 3. Investigate the Held Payment
 
 1. Read the **Supplier note** under **Payment ledger**. Find the shipment reference, *Tuas dry-dock delivery*.
 2. Compare the highlighted invoice with the **Beneficiary record** in **Exception review**. The shipment matches `INV-2048`. Accounts payable approved version 1, and the supplier record now shows an unverified version 2.
-3. Read **Agent finding**. In rehearsal, expand **Rehearsal evidence**. After a confirmed lookup in a live run, expand **MCP receipt** to see the `queryData` lookup time, request ID, and Kafka finding offset. To see the rows returned by the lookup, [inspect the tool call in Flink](cloud/README.md#3-inspect-the-tool-call-in-flink).
+3. In rehearsal, expand **Rehearsal evidence**. In a live run, open **Agent commentary** for the model’s explanation, then **MCP receipt** for the invoice and beneficiary versions returned by `queryData`, the lookup time, and the request ID. **Kafka finding** gives the topic, partition, and offset of the recorded finding. [Inspect the tool call in Flink](cloud/README.md#3-inspect-the-tool-call-in-flink)
 
 > [!NOTE]
 > The MCP time measures one lookup. The full investigation also waits for context to become available, model inference, and committed Kafka records. If the investigation is unavailable, the invoice stays on hold for the operator.
 
-In a live run, **Stream Lineage** below the ledger shows which Kafka topics the deployed Flink statement reads and writes. Select **Open in Confluent** to explore recent activity around the findings topic. [View the live demo’s Stream Lineage screenshot](https://drive.google.com/file/d/1nYu55-tuR2cN65I06QnjLIADCwvQiNl3/view) · [Follow the flow in Confluent Cloud](cloud/README.md#4-follow-the-payment-exception-in-stream-lineage)
+In a local rehearsal, select **View recorded live lineage** to see the graph captured during a live demo. In a live run, **Stream Lineage** shows which Kafka topics the deployed Flink statement reads and writes. Select **Open in Confluent** to explore recent activity in your cluster. [View the recorded graph](https://drive.google.com/file/d/1nYu55-tuR2cN65I06QnjLIADCwvQiNl3/view) · [Follow the flow in Confluent Cloud](cloud/README.md#4-follow-the-payment-exception-in-stream-lineage)
 
 ## 4. Confirm the Callback
 
@@ -139,7 +139,7 @@ To copy the Flink query in PowerShell, run the following command from `hackathon
 Get-Content -Raw cloud/06-investigate.sql | Set-Clipboard
 ```
 
-To copy the four deployed schemas, run the following command.
+The following command copies the four Flink SQL table definitions. The Avro files in this repository contain the version 1 value schemas retrieved from the live demo’s Schema Registry. [View the four Avro schemas](demo/schemas/) · [Find the subjects in Confluent Cloud](cloud/README.md#inspect-the-four-topic-schemas)
 
 ```powershell
 (Get-Content -Raw cloud/01-context.sql, cloud/02-exceptions.sql, cloud/03-findings.sql, cloud/03-trace.sql) -join "`n" | Set-Clipboard

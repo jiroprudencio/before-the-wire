@@ -240,6 +240,7 @@ class Ledger:
         evidence: list[str],
         source: str,
         mcp_receipt: dict[str, Any] | None = None,
+        kafka_finding: dict[str, Any] | None = None,
     ) -> None:
         """Persist advisory evidence without any payment authority.
 
@@ -247,15 +248,17 @@ class Ledger:
             run: Batch identifier.
             status: Completed or unavailable agent status.
             summary: Advisory narrative.
-            evidence: Concrete references from the investigation.
+            evidence: Agent commentary or locally generated rehearsal details.
             source: Origin of the result.
             mcp_receipt: Independently consumed, run-correlated tool response metadata.
+            kafka_finding: Topic, partition, and offset of the consumed Kafka finding.
         """
+        details: str = json.dumps({"notes": evidence, "kafka_finding": kafka_finding})
         with self.transaction(write=True) as conn:
             changed: int = conn.execute(
                 """UPDATE runs SET agent_status=?,agent_summary=?,agent_evidence=?,agent_source=?
                    WHERE run_id=? AND agent_status='pending'""",
-                (status, summary, json.dumps(evidence), source, run),
+                (status, summary, details, source, run),
             ).rowcount
             if changed:
                 if mcp_receipt:
@@ -439,6 +442,8 @@ class Ledger:
                 "SELECT receipt FROM mcp_receipts WHERE run_id=?", (run,)
             ).fetchone()
             phase: str = row["phase"]
+            # Older runs stored commentary and transport details together in a list.
+            details: dict[str, Any] | list[str] = json.loads(row["agent_evidence"])
             held: int = row["total"] - totals["count"] if phase == "held" else 0
             status: str = phase if phase in ("held", "verified") else "processing"
             events: list[dict[str, str]] = [
@@ -467,7 +472,9 @@ class Ledger:
                 agent={
                     "status": row["agent_status"],
                     "summary": row["agent_summary"],
-                    "evidence": json.loads(row["agent_evidence"]),
+                    "evidence": (
+                        details["notes"] if isinstance(details, dict) else details
+                    ),
                     "source": row["agent_source"],
                     "mcp_query_confirmed": receipt is not None,
                     "mcp_receipt": json.loads(receipt["receipt"]) if receipt else None,
@@ -487,4 +494,6 @@ class Ledger:
                 },
                 events=events,
             )
+            if isinstance(details, dict):
+                state["agent"]["kafka_finding"] = details.get("kafka_finding")
         return state

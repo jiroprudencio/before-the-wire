@@ -1,6 +1,7 @@
 """Regression tests for the payment boundary, replay, and agent failure modes."""
 
 import asyncio
+import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -112,8 +113,15 @@ def test_advisory_cannot_release(
             "run_id": run if fault != "wrong-id" else "different",
             "event_id": notice["event_id"],
             "summary": f"Review {context['invoice_id']}.",
-            "evidence": [] if fault != "bad-evidence" else {},
+            "evidence": (
+                ["Model claims approved v2 and current v1."]
+                if fault != "bad-evidence"
+                else {}
+            ),
             "source": "test",
+            "topic": "btw_findings",
+            "partition": 0,
+            "offset": 7,
             "mcp_query_confirmed": True,
             "mcp_receipt": {
                 "tool": "queryData",
@@ -134,6 +142,36 @@ def test_advisory_cannot_release(
     assert state["agent"]["mcp_query_confirmed"] == (fault == "success")
     if fault == "success":
         assert state["agent"]["mcp_receipt"]["tool_call_id"] == "example-receipt"
+        assert state["agent"]["evidence"] == [
+            "Model claims approved v2 and current v1."
+        ]
+        assert state["invoice"]["approved_version"] == 1
+        assert state["invoice"]["current_version"] == 2
+        assert state["agent"]["kafka_finding"] == {
+            "topic": "btw_findings",
+            "partition": 0,
+            "offset": 7,
+        }
+        assert "Model claims" not in str(state["agent"]["mcp_receipt"])
+
+
+def test_old_investigation_notes_remain_readable(ledger: Ledger) -> None:
+    """Read an older ledger without treating prose as a tool or broker record.
+
+    Args:
+        ledger: Isolated database.
+    """
+    run: str = ledger.start("meridian", 100, "live")
+    notes: list[str] = ["Kafka finding: btw_findings / partition 0 / offset 7"]
+    with ledger.transaction(write=True) as conn:
+        conn.execute(
+            "UPDATE runs SET agent_evidence=?, agent_status='complete' WHERE run_id=?",
+            (json.dumps(notes), run),
+        )
+    agent: dict[str, Any] = ledger.snapshot(run)["agent"]
+    assert agent["evidence"] == notes
+    assert "kafka_finding" not in agent
+    assert agent["mcp_receipt"] is None
 
 
 def test_no_cross_run_release(ledger: Ledger) -> None:

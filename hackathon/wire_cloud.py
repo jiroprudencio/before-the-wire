@@ -104,14 +104,14 @@ def _await_context(
 
 
 def _finding(raw: str, context: dict[str, Any]) -> dict[str, Any]:
-    """Validate the agent's response against the selected invoice.
+    """Check the invoice identifier and the required elements of the model's advice.
 
     Args:
         raw: Text emitted by Flink.
         context: Expected invoice and beneficiary versions from the simulation.
 
     Returns:
-        Grounded summary, invoice identifier, and evidence.
+        Matched invoice identifier, model summary, and supporting commentary.
 
     Raises:
         ValueError: The agent failed to identify the invoice.
@@ -156,7 +156,7 @@ def _tool_receipt(
         context: Expected invoice, supplier, and beneficiary version facts.
 
     Returns:
-        The query tool name and service latency when its result includes the invoice.
+        Tool call metadata and the matching invoice fields from the returned row.
     """
     if data["type"] != "TOOL_RESPONSE":
         return None
@@ -189,6 +189,12 @@ def _tool_receipt(
                 "tool_call_id": tool.get("id"),
                 "latency_ms": metrics.get("latency_ms"),
                 "request_id": data["request_id"],
+                "matched_invoice": {
+                    "invoice_id": values["invoice_id"],
+                    "supplier_id": values["supplier_id"],
+                    "approved_version": int(values["approved_version"]),
+                    "current_version": int(values["current_version"]),
+                },
             }
     return None
 

@@ -100,17 +100,23 @@
             </div>
             <div class="agent-result">
               <div class="result-title"><h3 id="finding-title">Agent finding</h3><span id="agent-source"></span></div>
-              <p id="finding"></p>
+              <p id="finding" role="status" aria-atomic="true"></p>
             </div>
             <div class="callback">
               <p id="verification-detail"></p>
               <span id="callback-contact" class="callback-contact" hidden></span>
               <button class="primary verify" id="verify" type="button" hidden>Confirm simulated callback</button>
             </div>
-            <details class="receipt disclosure" id="receipt" hidden>
-              <summary><span class="chevron" aria-hidden="true"></span><span id="receipt-label">Investigation evidence</span></summary>
+            <details class="receipt disclosure" id="commentary" hidden>
+              <summary><span class="chevron" aria-hidden="true"></span><span id="commentary-label">Agent commentary</span></summary>
+              <p id="commentary-summary"></p>
               <ul id="evidence" class="evidence"></ul>
             </details>
+            <details class="receipt disclosure" id="receipt" hidden>
+              <summary><span class="chevron" aria-hidden="true"></span><span id="receipt-label">MCP receipt</span></summary>
+              <dl id="receipt-fields"></dl>
+            </details>
+            <p id="kafka-finding" hidden></p>
           </div>
         </section>
       </div>
@@ -125,6 +131,7 @@
             <button id="lineage-refresh" class="text-button" type="button" hidden>Refresh lineage</button>
           </div>
         </details>
+        <a id="lineage-recorded" href="https://drive.google.com/file/d/1nYu55-tuR2cN65I06QnjLIADCwvQiNl3/view" target="_blank" rel="noopener noreferrer" aria-label="View recorded live lineage (screenshot opens in a new tab)" hidden>View recorded live lineage <span aria-hidden="true">↗</span></a>
         <a id="lineage-console" target="_blank" rel="noopener noreferrer" aria-label="Open Stream Lineage in Confluent Cloud (new tab)" hidden>Open in Confluent <span aria-hidden="true">↗</span></a>
       </div>
 

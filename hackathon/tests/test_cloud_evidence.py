@@ -60,7 +60,9 @@ def test_tool_receipt_matches_the_run_invoice_supplier_and_versions() -> None:
         "data": json.dumps(tool),
         "request_id": "r/e",
     }
-    assert _tool_receipt(trace, "r", CONTEXT)["tool"] == "queryData"
+    receipt: dict[str, Any] | None = _tool_receipt(trace, "r", CONTEXT)
+    assert receipt is not None and receipt["tool"] == "queryData"
+    assert receipt["matched_invoice"] == CONTEXT
     assert _tool_receipt(trace, "other", CONTEXT) is None
     assert _tool_receipt(trace, "r", {**CONTEXT, "current_version": 9}) is None
     tool["isError"] = True
