@@ -1,1 +1,0 @@
-A beneficiary changes just before a 100-payment run. Before the Wire clears 99 simulated payments and holds S$186,400 until an operator verifies the new beneficiary through the supplier’s trusted contact.

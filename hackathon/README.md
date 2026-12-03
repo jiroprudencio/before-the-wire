@@ -4,8 +4,6 @@ Before the Wire gives an accounts payable operator one decision to make before a
 
 All invoices, suppliers, transfers, and callback outcomes in the application are simulated. The exposure figure is the face value of invoices currently on hold.
 
-**[Watch the 48-second live demo (MP4)](https://raw.githubusercontent.com/jiroprudencio/confluent-streamhouse-ai-day/main/hackathon/brag-output/brag.mp4)** · [Demo poster](brag-output/brag.jpg)
-
 ## Try a Payment Run
 
 Open PowerShell in `hackathon/`. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed.
