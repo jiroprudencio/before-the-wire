@@ -1,0 +1,11 @@
+/.tools/
+/.venv/
+.env
+.env.*
+credentials.env
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform/
+/docs/ai-use-appendix.md
+/docs/ai-workflow-report.md

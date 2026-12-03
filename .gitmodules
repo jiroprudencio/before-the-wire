@@ -1,0 +1,3 @@
+[submodule "quickstart-streamhouse"]
+	path = quickstart-streamhouse
+	url = https://github.com/confluentinc/quickstart-streamhouse.git
