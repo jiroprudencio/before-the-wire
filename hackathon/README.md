@@ -1,5 +1,9 @@
 # Before the Wire
 
+https://github.com/user-attachments/assets/5118ba1b-65a2-43f5-8ead-aeb662f36d98
+
+Watch a live Confluent investigation hold one simulated payment while 99 others clear. The 25-second recording condenses the wait for the agent. [Download the demo (MP4)](demo/before-the-wire.mp4?raw=true)
+
 Meridian Marine Supplies has a S$186,400 invoice in today’s payment batch. After the invoice is approved, a note asks accounts payable to send the money to a different bank account. It mentions a Tuas dry-dock delivery but gives no invoice number. Which payment should the operator hold, and can the other 99 go out?
 
 In this walkthrough, you will run the batch, trace the note to an invoice, and release the held payment after a simulated callback. All suppliers, payments, and callback outcomes are fictional. The business risk is real. On 20 May 2026, the Singapore Police Force reported at least 66 cases involving requests to change vendors’ payment details since 1 January, with losses of at least S$19 million. [Singapore Police Force advisory](https://www.police.gov.sg/media-hub/news/2026/05/20260520_police_advisory_on_business_email_compromise_scams_involving_requests_to_update_vendors)
