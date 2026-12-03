@@ -53,22 +53,22 @@ Leave the terminal running and open the [Python payment control room](http://127
 
 ## 2. Start a Payment Batch
 
-1. Under **Supplier to change**, select **Meridian Marine Supplies**. Set **Batch size** to **100 payments**.
+1. Select **Start batch** to open the setup dialog. Under **Supplier to change**, select **Meridian Marine Supplies**. Set **Batch size** to **100 payments**.
 2. Under **Execution**, select **Local rehearsal**, or **Live Confluent** if you have completed the cloud setup.
 3. Select **Start batch**. Watch **Released**, **On hold**, and **Simulated exposure on hold**. Once the ledger check finishes, you should see **99 released**, **1 on hold**, and **S$186,400** awaiting verification.
 
-The event log records the beneficiary change and the hold. The other suppliers’ payments can clear while the investigation is still running.
+Expand **99 released payments** to inspect the actual release receipts, 20 per page. The held invoice stays in the highlighted row. Expand **Event log** below the workspace to see when the beneficiary changed and when the ledger placed the hold.
 
 ## 3. Investigate the Held Payment
 
-1. Read the **Incoming supplier note** under **Exception review**. Find the shipment reference, *Tuas dry-dock delivery*.
-2. Compare **Invoice** and **Beneficiary record**. The shipment matches `INV-2048`. Accounts payable approved version 1, and the supplier record now shows version 2.
-3. Read **Agent finding**. In rehearsal, the finding is labelled **Local rehearsal**. In a live run, look for **MCP queryData**, the lookup time in milliseconds, and the Kafka finding offset in the evidence. To see the rows returned by the lookup, [inspect the tool call in Flink](cloud/README.md#3-inspect-the-tool-call-in-flink).
+1. Read the **Supplier note** under **Payment ledger**. Find the shipment reference, *Tuas dry-dock delivery*.
+2. Compare the highlighted invoice with the **Beneficiary record** in **Exception review**. The shipment matches `INV-2048`. Accounts payable approved version 1, and the supplier record now shows an unverified version 2.
+3. Read **Agent finding**. In rehearsal, expand **Rehearsal evidence**. After a confirmed lookup in a live run, expand **MCP receipt** to see the `queryData` lookup time, request ID, and Kafka finding offset. To see the rows returned by the lookup, [inspect the tool call in Flink](cloud/README.md#3-inspect-the-tool-call-in-flink).
 
 > [!NOTE]
 > The MCP time measures one lookup. The full investigation also waits for context to become available, model inference, and committed Kafka records. If the investigation is unavailable, the invoice stays on hold for the operator.
 
-In a live run, expand **Stream Lineage** beneath the batch totals to see which Kafka topics the deployed Flink statement reads and writes. Select **Open Stream Lineage in Confluent Cloud** to explore recent activity around the findings topic. [Follow the flow in Confluent Cloud](cloud/README.md#4-follow-the-payment-exception-in-stream-lineage)
+In a live run, **Stream Lineage** below the ledger shows which Kafka topics the deployed Flink statement reads and writes. Select **Open in Confluent** to explore recent activity around the findings topic. [Follow the flow in Confluent Cloud](cloud/README.md#4-follow-the-payment-exception-in-stream-lineage)
 
 ## 4. Confirm the Callback
 

@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import time
-from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
@@ -15,12 +13,9 @@ from confluent_kafka import Consumer, KafkaError, Message, Producer, TopicPartit
 from confluent_kafka.schema_registry import SchemaRegistryClient
 from confluent_kafka.schema_registry.avro import AvroDeserializer, AvroSerializer
 from confluent_kafka.serialization import MessageField, SerializationContext
-from dotenv import dotenv_values
 
-CARD: Path = (
-    Path(__file__).resolve().parents[1]
-    / "quickstart-streamhouse/tmp/agentic-pit-decisions-card.env"
-)
+from btw.live_config import card_path, deployment_scope, transport_card
+
 CONTEXT: str = "btw_invoice_context"
 EXCEPTIONS: str = "btw_exceptions"
 FINDINGS: str = "btw_findings"
@@ -219,10 +214,7 @@ def investigate(
     event_id: str = str(exception["event_id"])
     if run_id != context["run_id"] or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", run_id):
         raise ValueError("Invalid investigation run identifier.")
-    values: dict[str, str | None] = dotenv_values(os.environ.get("F1_CREDS") or CARD)
-    card: dict[str, str] = {k.removeprefix("F1_"): v for k, v in values.items() if v}
-    if not card:
-        raise RuntimeError("The workshop credential card is unavailable. Set F1_CREDS.")
+    card: dict[str, str] = transport_card(card_path())
     conf: dict[str, Any] = {
         "bootstrap.servers": card["KAFKA_BOOTSTRAP"].split("://")[-1],
         "security.protocol": "SASL_SSL",
@@ -326,7 +318,11 @@ def investigate(
                     offset=record.offset(),
                 )
             if receipt and finding:
-                finding.update(mcp_query_confirmed=True, mcp_receipt=receipt)
+                finding.update(
+                    mcp_query_confirmed=True,
+                    mcp_receipt=receipt,
+                    deployment=deployment_scope(card),
+                )
                 return finding
         raise TimeoutError(
             "The matching agent finding and its MCP query receipt did not both arrive."

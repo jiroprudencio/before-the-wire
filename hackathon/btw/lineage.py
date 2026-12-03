@@ -1,6 +1,5 @@
 """Read the deployed Flink transformation and open its native Stream Lineage view."""
 
-import os
 import re
 from pathlib import Path
 from typing import Any
@@ -8,7 +7,8 @@ from typing import Any
 import requests
 from dotenv import dotenv_values
 
-from wire_cloud import CARD, EXCEPTIONS, FINDINGS
+from btw.live_config import card_path
+from wire_cloud import EXCEPTIONS, FINDINGS
 
 PIPELINE: str = "btw-investigate-v1"
 STATEMENT: Path = Path(__file__).resolve().parents[1] / "cloud" / "06-investigate.sql"
@@ -29,7 +29,7 @@ def read_lineage() -> dict[str, Any]:
         "edges": [],
     }
     try:
-        card: dict[str, str | None] = dotenv_values(os.environ.get("F1_CREDS") or CARD)
+        card: dict[str, str | None] = dotenv_values(card_path())
     except (OSError, UnicodeError):
         return result
     env: str = card.get("F1_ENVIRONMENT_ID") or ""

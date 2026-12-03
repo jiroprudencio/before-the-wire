@@ -8,12 +8,7 @@ const money = (value) => "S$" + new Intl.NumberFormat("en-SG", {
 const clock = new Intl.DateTimeFormat("en-GB", { timeStyle: "medium", hourCycle: "h23" });
 const modeLabel = (mode) => mode === "live" ? "Live Confluent" : "Local rehearsal";
 const labels = { idle: "Ready", processing: "Checking", held: "Hold active", verified: "Verified" };
-const tiles = Array.from({ length: 100 }, () => {
-  const tile = document.createElement("span");
-  tile.className = "tile";
-  el("grid").append(tile);
-  return tile;
-});
+const pageSize = 20;
 
 let state = null;
 let busy = false;
@@ -26,6 +21,10 @@ let eventSignature = "";
 let lastServerUpdate = 0;
 let lineageRunId = null;
 let lineageRequest = null;
+let releaseKey = "";
+let releaseOffset = 0;
+let releaseRequest = null;
+let releaseRetry = false;
 
 function text(id, value) {
   const node = el(id);
@@ -34,8 +33,11 @@ function text(id, value) {
 }
 
 function reportError(message = "") {
-  text("error", message);
-  el("error").hidden = !message;
+  const target = el("batch-dialog").open ? "batch-error" : "error";
+  for (const id of ["batch-error", "error"]) {
+    text(id, id === target ? message : "");
+    el(id).hidden = id !== target || !message;
+  }
 }
 
 function configureForm(snapshot) {
@@ -52,14 +54,23 @@ function configureForm(snapshot) {
       el("supplier").value = snapshot.supplier_id;
       el("batch").value = String(snapshot.total);
       el("mode").value = snapshot.mode;
-    } else if (snapshot.live_available === true) {
+    } else if (snapshot.live_available && snapshot.mcp_query_confirmed) {
       el("mode").value = "live";
     }
     formInitialised = true;
   }
+  const liveOption = el("mode").querySelector('option[value="live"]');
+  liveOption.disabled = !snapshot.live_available;
+  liveOption.textContent = liveOption.disabled ? "Live Confluent (setup required)" : "Live Confluent";
+  if (liveOption.disabled && el("mode").value === "live") el("mode").value = "local";
+  text("mode-help", !snapshot.live_available
+    ? "For live runs, start Docker with compose.yaml and compose.live.yaml, or set F1_CREDS to the workshop card when running Python."
+    : !snapshot.mcp_query_confirmed ? "Workshop card configured. Run cloud/smoke.py to check the connection and record a live MCP receipt." : "");
+  el("mode-help").hidden = !el("mode-help").textContent;
   const locked = busy || snapshot.status === "processing" || !suppliers.length;
+  el("open-batch").disabled = !suppliers.length;
   ["supplier", "batch", "mode", "launch"].forEach((id) => { el(id).disabled = locked; });
-  el("launch").firstChild.textContent = snapshot.status === "processing" ? "Checking batch " : "Start batch ";
+  text("launch", snapshot.status === "processing" ? "Checking batch…" : "Start batch");
 }
 
 function showConnection() {
@@ -73,22 +84,9 @@ function showLedger(snapshot) {
   const total = snapshot.total || 0;
   const released = snapshot.released || 0;
   const held = snapshot.held || 0;
-  const group = Math.max(1, Math.ceil(total / tiles.length));
   const checked = released + held;
-  tiles.forEach((tile, index) => {
-    const start = index * group;
-    const end = Math.min((index + 1) * group, total);
-    let colour = "";
-    if (total && start < checked && start < total) {
-      if (held > 0 && start < checked && end > released) colour = " held";
-      else colour = end <= released ? " released" : " partial";
-    }
-    if (tile.className !== "tile" + colour) tile.className = "tile" + colour;
-  });
-  text("grid-key", group === 1 ? "Each tile represents one payment." : "Each tile represents " + group + " payments. A striped tile includes a hold.");
   text("ledger-tally", number.format(checked) + " / " + number.format(total) + " checked");
   text("ledger-state", labels[snapshot.status] ?? snapshot.status);
-  el("ledger-state").className = "pill" + (held ? " attention" : snapshot.status === "verified" ? " success" : "");
   const description = {
     idle: "Start a batch to see each payment clear the gate.",
     processing: "Checking beneficiary versions before each release.",
@@ -96,8 +94,92 @@ function showLedger(snapshot) {
     verified: "The verified payment cleared the gate.",
   };
   text("ledger-description", description[snapshot.status] ?? "Reading the payment ledger.");
+  const invoice = snapshot.invoice;
+  const selected = invoice && (invoice.request_text || held || snapshot.status === "verified");
+  el("ledger-empty").hidden = Boolean(selected);
+  el("ledger-table").hidden = !selected;
+  el("selected-payment").hidden = !selected;
+  el("supplier-note").hidden = !invoice?.request_text;
+  if (selected) {
+    const status = held ? "held" : snapshot.status === "verified" ? "released" : "pending";
+    el("selected-payment").dataset.status = status;
+    text("payment-status", { held: "On hold", released: "Released", pending: "Pending" }[status]);
+    text("payment-supplier", snapshot.supplier_name);
+    text("invoice-id", invoice.id);
+    text("payment-amount", money(invoice.amount));
+    text("note", invoice.request_text);
+  }
+  showReleasedScope(snapshot);
   const elapsed = Number(snapshot.elapsed_ms);
   text("batch-clock", "Ledger check · " + (snapshot.elapsed_ms != null && Number.isFinite(elapsed) ? (elapsed < 1000 ? elapsed.toFixed(1) + " ms" : (elapsed / 1000).toFixed(2) + " s") : "–"));
+}
+
+function showReleasedScope(snapshot) {
+  const count = snapshot.released || 0;
+  const panel = el("released-payments");
+  panel.hidden = !count;
+  text("released-summary", number.format(count) + " released payment" + (count === 1 ? "" : "s"));
+  const key = snapshot.run_id + "/" + count;
+  if (releaseKey === key) return;
+  releaseKey = key;
+  releaseRequest?.abort();
+  releaseRequest = null;
+  releaseOffset = 0;
+  releaseRetry = false;
+  if (!count) panel.open = false;
+  el("released-rows").replaceChildren();
+  text("released-page", "");
+  if (panel.open && count) loadReleased(0);
+}
+
+function releasedRow(payment) {
+  const row = document.createElement("tr");
+  const supplier = document.createElement("td");
+  const name = document.createElement("strong");
+  const invoice = document.createElement("code");
+  name.textContent = payment.supplier_name;
+  invoice.textContent = payment.id;
+  supplier.append(name, invoice);
+  const amount = document.createElement("td");
+  amount.className = "amount";
+  amount.textContent = money(payment.amount);
+  row.append(supplier, amount);
+  return row;
+}
+
+async function loadReleased(offset) {
+  if (!state?.run_id || !state.released) return;
+  releaseRequest?.abort();
+  const controller = new AbortController();
+  releaseRequest = controller;
+  releaseOffset = offset;
+  releaseRetry = false;
+  el("released-rows").replaceChildren();
+  el("released-prev").disabled = true;
+  el("released-next").disabled = true;
+  text("released-next", "Next");
+  text("released-page", "Loading payments…");
+  try {
+    const path = "/api/runs/" + encodeURIComponent(state.run_id) + "/payments?offset=" + offset + "&limit=" + pageSize;
+    const page = await request(path, { signal: controller.signal });
+    if (releaseRequest !== controller) return;
+    const end = offset + page.items.length;
+    el("released-rows").replaceChildren(...page.items.map(releasedRow));
+    text("released-page", page.items.length
+      ? number.format(offset + 1) + "–" + number.format(end) + " of " + number.format(page.total)
+      : "No released payments.");
+    el("released-prev").disabled = offset === 0;
+    el("released-next").disabled = end >= page.total;
+  } catch {
+    if (releaseRequest !== controller) return;
+    releaseRetry = true;
+    text("released-page", "Could not load released payments.");
+    text("released-next", "Retry");
+    el("released-next").disabled = false;
+    el("released-prev").disabled = offset === 0;
+  } finally {
+    if (releaseRequest === controller) releaseRequest = null;
+  }
 }
 
 function showEvents(events) {
@@ -141,6 +223,7 @@ function showLineageScope(snapshot) {
   el("lineage-body").setAttribute("aria-busy", "false");
   el("lineage-provenance").hidden = true;
   el("lineage-flows").replaceChildren();
+  text("lineage-preview", "");
   el("lineage-console").hidden = true;
   el("lineage-console").removeAttribute("href");
   el("lineage-refresh").hidden = !run;
@@ -149,7 +232,7 @@ function showLineageScope(snapshot) {
   text("lineage-status", run
     ? "Inspect the upstream data flow for btw_findings."
     : "Start a batch in Live Confluent mode to inspect the findings topic in your cluster.");
-  if (run && panel.open) loadLineage();
+  if (run) loadLineage();
 }
 
 function lineageNode(node) {
@@ -191,6 +274,7 @@ function showLineageGraph(nodes, edges) {
     return row;
   });
   el("lineage-flows").replaceChildren(...rows);
+  if (paths.length === 1) text("lineage-preview", paths[0].map(id => byId.get(id).name).join(" → "));
 }
 
 async function loadLineage() {
@@ -204,6 +288,7 @@ async function loadLineage() {
   body.setAttribute("aria-busy", "true");
   button.disabled = true;
   text("lineage-status", "Reading topic lineage from Confluent Cloud…");
+  text("lineage-preview", "");
   el("lineage-provenance").hidden = true;
   el("lineage-flows").replaceChildren();
   link.hidden = true;
@@ -246,25 +331,38 @@ function showCase(snapshot) {
   el("empty-case").hidden = open;
   el("case").hidden = !open;
   text("case-state", verified ? "Verified" : open ? "Needs review" : "Standby");
-  el("case-state").className = "pill" + (verified ? " success" : open ? " attention" : "");
   text("review-description", open ? snapshot.supplier_name : "Supplier change investigation");
   if (!open) return;
-  text("note", invoice.request_text ? "“" + invoice.request_text + "”" : "Waiting for the incoming supplier note.");
-  text("invoice-id", invoice.id);
   const approved = invoice.approved_version;
   const current = invoice.current_version;
-  text("versions", approved != null && current != null ? "Approved v" + approved + " / current v" + current : "Awaiting versions");
+  text("approved-version", approved != null ? "v" + approved : "–");
+  text("current-version", current != null ? "v" + current : "–");
+  text("current-version-label", verified ? "Current · verified" : "Current · unverified");
+  el("current-record").classList.toggle("attention", !verified);
   const receipt = agent.mcp_query_confirmed && agent.mcp_receipt;
-  text("agent-source", receipt ? "MCP " + receipt.tool + " · " + receipt.latency_ms + " ms" : snapshot.mode === "live" ? "Confluent Streaming Agent" : "Local rehearsal");
-  el("agent-source").classList.toggle("confirmed", Boolean(receipt));
+  text("agent-source", modeLabel(snapshot.mode));
+  text("finding-title", verified ? "Investigation record" : "Agent finding");
   const messages = {
     idle: "Waiting for the payment gate to report an exception.",
     pending: "Looking up supplier and invoice context for the changed beneficiary.",
-    unavailable: "The agent could not complete its review. The payment gate retains the hold.",
+    unavailable: "The agent could not complete its review.",
     complete: "Investigation complete.",
   };
-  text("finding", agent.summary || messages[agent.status] || "Waiting for a finding.");
-  const evidence = Array.isArray(agent.evidence) ? agent.evidence : [];
+  const evidence = Array.isArray(agent.evidence) ? [...agent.evidence] : [];
+  const matched = agent.status === "complete" && invoice.shipment_ref && agent.summary &&
+    (snapshot.mode === "local" || receipt) &&
+    invoice.request_text?.toLowerCase().includes(invoice.shipment_ref.toLowerCase());
+  if (matched) {
+    text("finding", "The " + invoice.shipment_ref + " matches " + invoice.id + ".");
+    evidence.unshift(agent.summary);
+  } else {
+    text("finding", agent.summary || messages[agent.status] || "Waiting for a finding.");
+  }
+  if (receipt?.request_id) evidence.push("Request ID · " + receipt.request_id);
+  text("receipt-label", receipt
+    ? "MCP receipt · " + receipt.tool + (Number.isFinite(receipt.latency_ms) ? " · " + receipt.latency_ms + " ms" : "")
+    : snapshot.mode === "live" ? "Investigation evidence" : "Rehearsal evidence");
+  el("receipt").hidden = !evidence.length;
   el("evidence").replaceChildren(...evidence.map((item) => {
     const li = document.createElement("li");
     li.textContent = typeof item === "string" ? item : JSON.stringify(item);
@@ -273,12 +371,18 @@ function showCase(snapshot) {
   el("verify").hidden = !(snapshot.status === "held" && snapshot.held > 0);
   el("verify").disabled = busy;
   text("verification-detail", verified
-    ? "Independent verification recorded for this beneficiary version."
-    : snapshot.status === "held" ? "Simulates confirmation through the supplier’s trusted contact for v" + current + "." : "");
+    ? "Callback confirmed for v" + current + ". Payment released."
+    : snapshot.status === "held" ? "Call the supplier using the contact on file." : "");
+  text("callback-contact", invoice.callback_ref || "");
+  el("callback-contact").hidden = !invoice.callback_ref;
 }
 
 function render(snapshot) {
   if (!snapshot || typeof snapshot.status !== "string") return;
+  if (state?.run_id !== snapshot.run_id) {
+    el("receipt").open = false;
+    el("released-payments").open = false;
+  }
   state = snapshot;
   configureForm(snapshot);
   showConnection();
@@ -289,8 +393,11 @@ function render(snapshot) {
   text("released", number.format(snapshot.released || 0));
   text("held", number.format(snapshot.held || 0));
   text("pending", number.format(snapshot.pending || 0));
+  el("pending-info").hidden = !snapshot.pending;
+  text("total", number.format(snapshot.total || 0));
   text("exposure-foot", snapshot.status === "verified" && snapshot.exposure_amount
-    ? money(snapshot.exposure_amount) + " verified for release" : "Singapore dollars");
+    ? money(snapshot.exposure_amount) + " released after callback" : "");
+  el("exposure-foot").hidden = !el("exposure-foot").textContent;
   showLedger(snapshot);
   showEvents(snapshot.events ?? []);
   showCase(snapshot);
@@ -347,31 +454,41 @@ function subscribe() {
 }
 
 async function action(path, payload) {
-  if (busy) return;
+  if (busy) return false;
   busy = true;
   reportError();
   if (state) render(state);
   try {
     await request(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     await refresh();
+    return true;
   } catch (error) {
     reportError("Action failed. " + error.message);
     await refresh();
+    return false;
   } finally {
     busy = false;
     if (state) render(state);
   }
 }
 
-el("lineage").addEventListener("toggle", () => {
-  if (el("lineage").open) loadLineage();
+el("open-batch").addEventListener("click", () => {
+  reportError();
+  el("batch-dialog").showModal();
 });
+el("close-batch").addEventListener("click", () => el("batch-dialog").close());
+el("released-payments").addEventListener("toggle", () => {
+  if (el("released-payments").open && !releaseRequest && !el("released-rows").rows.length) loadReleased(0);
+});
+el("released-prev").addEventListener("click", () => loadReleased(Math.max(0, releaseOffset - pageSize)));
+el("released-next").addEventListener("click", () => loadReleased(releaseRetry ? releaseOffset : releaseOffset + pageSize));
 el("lineage-refresh").addEventListener("click", loadLineage);
-el("scenario").addEventListener("submit", (event) => {
+el("scenario").addEventListener("submit", async (event) => {
   event.preventDefault();
-  action("/api/runs", {
+  const started = await action("/api/runs", {
     supplier_id: el("supplier").value, count: Number(el("batch").value), mode: el("mode").value,
   });
+  if (started && el("batch-dialog").open) el("batch-dialog").close();
 });
 el("verify").addEventListener("click", () => {
   if (state?.status === "held" && state.invoice) {

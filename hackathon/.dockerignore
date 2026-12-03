@@ -13,6 +13,10 @@ static/**
 !static/*.html
 !static/*.css
 !static/*.js
+!static/fonts/
+!static/fonts/*.woff2
+!static/fonts/typography.css
+!static/fonts/*-LICENSE.txt
 !cloud/
 cloud/**
 !cloud/smoke.py

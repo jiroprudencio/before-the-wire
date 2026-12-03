@@ -40,6 +40,7 @@ def main() -> None:
     started: float = time.monotonic()
     finding: dict[str, Any] = investigate(context, notice, timeout=150)
     evidence: dict[str, Any] = {
+        "deployment": finding["deployment"],
         "live_available": True,
         "mcp_query_confirmed": finding["mcp_query_confirmed"],
         "verified_at": datetime.now(timezone.utc).isoformat(),

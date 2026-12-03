@@ -8,11 +8,12 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from btw.ledger import Ledger
+from btw.live_config import SETUP_HELP, live_readiness
 
 ROOT: Path = Path(__file__).resolve().parent
 LOG: logging.Logger = logging.getLogger("uvicorn.error")
@@ -206,6 +207,29 @@ def specific(run_id: str) -> dict[str, Any]:
         raise HTTPException(404, str(exc)) from exc
 
 
+@app.get("/api/runs/{run_id}/payments")
+def released_payments(
+    run_id: str, offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=100)
+) -> dict[str, Any]:
+    """Page through the payments released in the selected batch.
+
+    Args:
+        run_id: Batch identifier.
+        offset: Number of released invoices to skip.
+        limit: Maximum page size.
+
+    Returns:
+        Receipted invoices and the total released count.
+
+    Raises:
+        HTTPException: The batch does not exist.
+    """
+    try:
+        return app.state.ledger.released_payments(run_id, offset, limit)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
 @app.post("/api/runs", status_code=201)
 async def start(body: dict[str, Any]) -> dict[str, Any]:
     """Create a batch and start its simulation.
@@ -226,6 +250,8 @@ async def start(body: dict[str, Any]) -> dict[str, Any]:
         or not isinstance(mode, str)
     ):
         raise HTTPException(422, "Invalid supplier, count, or mode.")
+    if mode == "live" and not live_readiness()[0]:
+        raise HTTPException(503, SETUP_HELP)
     try:
         run: str = ledger.start(supplier, count, mode)
     except ValueError as exc:

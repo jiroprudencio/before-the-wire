@@ -9,6 +9,7 @@ from typing import Any, Iterator
 from uuid import uuid4
 
 from btw.fixtures import SUPPLIERS, payment_rows, supplier_choices, utc_now
+from btw.live_config import live_readiness
 
 RELEASE_SQL: str = """
     INSERT INTO receipts (run_id, invoice_id, released_version, released_at)
@@ -321,6 +322,48 @@ class Ledger:
                 )
             ]
 
+    def released_payments(self, run: str, offset: int, limit: int) -> dict[str, Any]:
+        """Read a page of release receipts together with the matching invoices.
+
+        Args:
+            run: Batch identifier.
+            offset: Number of earlier releases to skip.
+            limit: Maximum number of invoices to return.
+
+        Returns:
+            The release count and page from the same ledger transaction.
+
+        Raises:
+            LookupError: The batch does not exist.
+        """
+        with self.transaction() as conn:
+            if not conn.execute("SELECT 1 FROM runs WHERE run_id=?", (run,)).fetchone():
+                raise LookupError("Run not found.")
+            total: int = conn.execute(
+                "SELECT COUNT(*) FROM receipts WHERE run_id=?", (run,)
+            ).fetchone()[0]
+            rows: list[sqlite3.Row] = conn.execute(
+                """SELECT i.invoice_id, i.supplier_id, i.amount_minor
+                   FROM receipts r JOIN invoices i USING (run_id, invoice_id)
+                   WHERE r.run_id=?
+                   ORDER BY r.released_at, r.invoice_id LIMIT ? OFFSET ?""",
+                (run, limit, min(offset, total)),
+            ).fetchall()
+        items: list[dict[str, Any]] = []
+        for row in rows:
+            supplier: str = row["supplier_id"]
+            name: str = SUPPLIERS.get(supplier, {}).get(
+                "name", supplier.replace("-", " ").capitalize()
+            )
+            items.append(
+                {
+                    "id": row["invoice_id"],
+                    "supplier_name": name,
+                    "amount": row["amount_minor"] / 100,
+                }
+            )
+        return {"items": items, "total": total, "offset": offset, "limit": limit}
+
     def snapshot(self, run: str | None = None) -> dict[str, Any]:
         """Return one internally consistent presentation of a run or the idle state.
 
@@ -333,20 +376,12 @@ class Ledger:
         Raises:
             LookupError: A requested run does not exist.
         """
-        readiness_path: Path = (
-            Path(__file__).resolve().parents[1] / ".state" / "cloud-ready.json"
-        )
-        readiness: dict[str, Any] = {}
-        try:
-            with readiness_path.open(encoding="utf-8") as stream:
-                flags: Any = json.load(stream)
-                if isinstance(flags, dict):
-                    readiness = flags
-        except (OSError, ValueError):
-            pass
+        configured: bool
+        smoke_confirmed: bool
+        configured, smoke_confirmed = live_readiness()
         state: dict[str, Any] = {
-            "live_available": readiness.get("live_available") is True,
-            "mcp_query_confirmed": readiness.get("mcp_query_confirmed") is True,
+            "live_available": configured,
+            "mcp_query_confirmed": smoke_confirmed,
             "run_id": None,
             "mode": "local",
             "status": "idle",

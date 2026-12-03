@@ -4,7 +4,7 @@ This repository contains **Before the Wire**, an accounts payable demo built for
 
 | Walkthrough | What You Will Do | What You Need |
 | --- | --- | --- |
-| [Before the Wire](hackathon/README.md) | Hold one supplier payment after a bank account change, inspect the evidence, and clear the remaining payments. | Docker Compose for the local rehearsal. |
+| [Before the Wire](hackathon/README.md) | Hold one supplier payment after a bank account change, inspect the evidence, and clear the remaining payments. | Docker Compose for the credential-free rehearsal, or [your own Confluent Cloud deployment](hackathon/cloud/README.md) for a live agent run. |
 | [F1 Agentic Pit Decisions](https://github.com/confluentinc/quickstart-streamhouse/blob/65ebf3db35200fda9b4bb12ca64eadd8c06879ae/docs/agentic-pit-decisions/walkthrough.md) | Stream a simulated race and inspect the agent’s pit decisions for car #88. | The workshop tools and a Confluent Cloud account for the live lab. |
 
 ## Start Before the Wire
@@ -22,7 +22,13 @@ This repository contains **Before the Wire**, an accounts payable demo built for
    docker compose -f hackathon/compose.yaml up --build -d
    ```
 
-3. Open the [payment control room](http://127.0.0.1:8021) and follow [2. Start a Payment Batch](hackathon/README.md#2-start-a-payment-batch). Your first rehearsal runs locally with synthetic invoices. To investigate the same case with a real Flink Streaming Agent and Confluent MCP, use the [Confluent Cloud walkthrough](hackathon/cloud/README.md).
+3. Open the [payment control room](http://127.0.0.1:8021). Select **Start batch**, **Meridian Marine Supplies**, **100 payments**, and **Local rehearsal**, then start the batch. The ledger releases **99** payments and holds **S$186,400** on invoice `INV-2048`. Confirm the simulated callback to see **100 released** and **S$0 on hold**. [Payment walkthrough](hackathon/README.md#2-start-a-payment-batch)
+
+## Inspect the Live Evidence
+
+The public run records contain the Streaming Agent’s finding, Kafka offset, MCP tool call ID, and lookup duration for two synthetic batches. Together, they show **S$279,250 held** and **1,098 unaffected payments released** before callback. You can inspect both records directly from GitHub. [Meridian record](hackathon/demo/meridian-run.json) · [Straits record](hackathon/demo/straits-run.json)
+
+To produce a fresh receipt and inspect the four Avro schemas, Lightning Table, and native Stream Lineage graph in your own Confluent Cloud organisation, follow the [independent live deployment walkthrough](hackathon/cloud/README.md).
 
 ## Preview the F1 Workshop
 

@@ -29,6 +29,8 @@ def test_dashboard_contract(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
         )
         assert created.status_code == 201
         run: str = created.json()["run_id"]
+        payments: str = f"/api/runs/{run}/payments"
+        assert client.get(payments).json()["total"] == 0
         assert (
             client.post(f"/api/runs/{run}/verify", json={"version": 2}).status_code
             == 409
@@ -41,6 +43,22 @@ def test_dashboard_contract(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
                     break
             assert state["agent"]["status"] == "complete"
             assert state["held"] == 1 and state["invoice"]["id"] == "INV-3071"
+        first: dict[str, Any] = client.get(payments, params={"limit": 20}).json()
+        rest: dict[str, Any] = client.get(
+            payments, params={"offset": 20, "limit": 100}
+        ).json()
+        assert first["total"] == rest["total"] == 99
+        assert len(first["items"]) == 20
+        rows: list[dict[str, Any]] = first["items"] + rest["items"]
+        assert len({row["id"] for row in rows}) == 99
+        assert "INV-3071" not in {row["id"] for row in rows}
+        assert {
+            "id": "INV-2048",
+            "supplier_name": "Meridian Marine Supplies",
+            "amount": 186400,
+        } in rows
+        for params in ({"offset": -1}, {"limit": 0}, {"limit": 101}):
+            assert client.get(payments, params=params).status_code == 422
         assert (
             client.post(f"/api/runs/{run}/verify", json={"version": 1}).status_code
             == 409
@@ -49,4 +67,14 @@ def test_dashboard_contract(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
             verified: Any = client.post(f"/api/runs/{run}/verify", json={"version": 2})
             assert verified.json()["released"] == 100
         assert client.get(f"/api/runs/{run}").json()["status"] == "verified"
+        final: dict[str, Any] = client.get(payments, params={"offset": 99}).json()
+        assert final["total"] == 100
+        assert final["items"] == [
+            {
+                "id": "INV-3071",
+                "supplier_name": "Straits Precision Components",
+                "amount": 92850,
+            }
+        ]
+        assert client.get("/api/runs/unknown/payments").status_code == 404
         assert client.get("/api/runs/unknown").status_code == 404

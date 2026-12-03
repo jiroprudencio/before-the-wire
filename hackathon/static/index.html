@@ -3,83 +3,150 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102924">
+  <meta name="theme-color" content="#101c30">
   <title>Before the Wire | Payment Control Room</title>
   <link rel="stylesheet" href="/static/app.css">
   <script defer src="/static/app.js"></script>
 </head>
 <body>
-  <header class="mast">
-    <div class="mast-inner">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Before the Wire</div>
-      <span class="mast-divider"></span><span class="workspace">Payment operations</span>
-      <div class="mode-indicator"><span class="signal" aria-hidden="true"></span><span id="mode-indicator">Connecting</span></div>
+  <a class="skip-link" href="#ledger-title">Skip to payment ledger</a>
+  <header class="masthead">
+    <div class="shell brand-bar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Before the Wire</div>
+      <div class="mode-indicator"><span class="signal" aria-hidden="true"></span><span id="mode-indicator">Connecting…</span></div>
     </div>
   </header>
+
   <main>
-    <div class="heading-row">
-      <div><h1>Payment control room</h1><p class="intro">Catch a supplier’s bank change before the payment leaves.</p></div>
-      <div class="run-stamp"><small>Run ID</small><code id="run-id">Awaiting run</code></div>
-    </div>
-
-    <form id="scenario" class="scenario">
-      <div class="scenario-title"><span class="scenario-icon" aria-hidden="true">↗</span><span>Run scenario</span></div>
-      <label class="field supplier-field" for="supplier">Supplier to change<select id="supplier" name="supplier_id"><option>Loading suppliers…</option></select></label>
-      <label class="field" for="batch">Batch size<select id="batch" name="count"><option value="100">100 payments</option><option value="1000">1,000 payments</option></select></label>
-      <label class="field" for="mode">Execution<select id="mode" name="mode"><option value="local">Local rehearsal</option><option value="live">Live Confluent</option></select></label>
-      <button class="primary launch" type="submit" id="launch" disabled>Start batch <span aria-hidden="true">→</span></button>
-    </form>
-    <p id="error" class="error" role="alert" hidden></p>
-
-    <section aria-label="Batch totals" class="totals">
-      <div class="total total-main"><div class="kpi-label"><span class="diamond" aria-hidden="true"></span>Simulated exposure on hold</div><strong id="held-amount">S$0</strong><span id="exposure-foot">Singapore dollars</span></div>
-      <div class="total"><div class="kpi-label"><span class="legend-dot released"></span>Released</div><strong id="released">0</strong><span>Payments cleared</span></div>
-      <div class="total"><div class="kpi-label"><span class="legend-dot held"></span>On hold</div><strong id="held">0</strong><span>Awaiting verification</span></div>
-      <div class="total"><div class="kpi-label"><span class="legend-dot pending"></span>Pending</div><strong id="pending">0</strong><span>Awaiting gate check</span></div>
-    </section>
-
-    <details id="lineage" class="lineage" hidden>
-      <summary>
-        <strong>Stream Lineage</strong>
-        <span id="lineage-scope"></span>
-      </summary>
-      <div class="lineage-body" id="lineage-body">
-        <p id="lineage-status" role="status"></p>
-        <h3 id="lineage-provenance" hidden></h3>
-        <ul id="lineage-flows" aria-labelledby="lineage-provenance"></ul>
-        <div class="lineage-actions">
-          <a id="lineage-console" target="_blank" rel="noopener noreferrer" aria-label="Open Stream Lineage in Confluent Cloud (new tab)" hidden>Open Stream Lineage in Confluent Cloud <span aria-hidden="true">↗</span></a>
-          <button id="lineage-refresh" type="button" hidden>Refresh lineage</button>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="shell">
+        <div class="heading-row">
+          <div class="page-name"><h1 id="page-title">Payment Control Room</h1><span>Simulated batch</span></div>
+          <button class="outline-button" id="open-batch" type="button" aria-haspopup="dialog" aria-controls="batch-dialog">Start batch</button>
+        </div>
+        <div class="totals" role="group" aria-label="Batch totals">
+          <div class="exposure">
+            <span>Simulated exposure on hold</span>
+            <strong id="held-amount">S$0</strong>
+            <small id="exposure-foot" hidden></small>
+          </div>
+          <div class="metric">
+            <div class="metric-value"><span class="pause-mark" aria-hidden="true"></span><strong id="held">0</strong></div>
+            <span>On hold</span>
+          </div>
+          <div class="metric">
+            <div class="metric-value"><span class="check-mark" aria-hidden="true"></span><strong id="released">0</strong></div>
+            <span>Released</span>
+          </div>
+          <div class="metric">
+            <div class="metric-value"><strong id="total">0</strong></div>
+            <span>Payments</span>
+            <small id="pending-info" hidden><span id="pending">0</span> awaiting checks</small>
+          </div>
         </div>
       </div>
-    </details>
+    </section>
 
-    <div class="workbench">
-      <section class="panel ledger" aria-labelledby="ledger-title">
-        <div class="section-head"><div><h2 id="ledger-title">Payment ledger</h2><p id="ledger-description">Start a batch to see each payment clear the gate.</p></div><span id="ledger-state" class="pill">Ready</span></div>
-        <div id="grid" class="grid" aria-hidden="true"></div>
-        <div class="grid-caption"><span id="grid-key">Each tile represents one payment.</span><strong id="ledger-tally">0 / 0 checked</strong></div>
-        <div class="events-head"><h3>Event log</h3><span id="batch-clock">Ledger check · –</span></div>
+    <div class="shell work-area">
+      <p id="error" class="error" role="alert" hidden></p>
+      <div class="workbench">
+        <section class="panel ledger" aria-labelledby="ledger-title">
+          <div class="section-head"><h2 id="ledger-title" tabindex="-1">Payment ledger</h2><span id="ledger-state" class="sr-only" aria-live="polite">Ready</span></div>
+          <table class="payment-table" id="ledger-table" aria-label="Payment selected for review" hidden>
+            <thead><tr><th scope="col">Supplier / Invoice</th><th scope="col" class="amount">Amount</th><th scope="col" class="status-cell">Status</th></tr></thead>
+            <tbody>
+              <tr id="selected-payment" hidden>
+                <td><strong id="payment-supplier"></strong><code id="invoice-id"></code></td>
+                <td class="amount"><span id="payment-amount"></span></td>
+                <td class="status-cell"><span id="payment-status" class="payment-status"></span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="empty-state ledger-empty" id="ledger-empty">
+            <p id="ledger-description">Start a batch to see which payments can be released.</p>
+          </div>
+          <details class="released disclosure" id="released-payments" hidden>
+            <summary><span class="chevron" aria-hidden="true"></span><span id="released-summary">Released payments</span></summary>
+            <div class="released-list">
+              <table class="payment-table released-table" aria-label="Released payments">
+                <thead><tr><th scope="col">Supplier / Invoice</th><th scope="col" class="amount">Amount</th></tr></thead>
+                <tbody id="released-rows"></tbody>
+              </table>
+              <div class="pagination">
+                <span id="released-page" role="status"></span>
+                <div><button id="released-prev" class="text-button" type="button" disabled>Previous</button><button id="released-next" class="text-button" type="button" disabled>Next</button></div>
+              </div>
+            </div>
+          </details>
+          <div class="supplier-note" id="supplier-note" hidden>
+            <h3>Supplier note</h3>
+            <blockquote id="note"></blockquote>
+          </div>
+        </section>
+
+        <section class="panel review" aria-labelledby="review-title">
+          <div class="section-head"><h2 id="review-title">Exception review</h2><span class="sr-only" id="case-state" aria-live="polite">Standby</span></div>
+          <p class="sr-only" id="review-description"></p>
+          <div class="empty-state" id="empty-case">
+            <strong>No open exception</strong>
+            <p>A held payment will appear here with its beneficiary record and the agent’s finding.</p>
+          </div>
+          <div id="case" hidden>
+            <h3>Beneficiary record</h3>
+            <div class="versions">
+              <div class="version"><span>Approved</span><code id="approved-version">–</code></div>
+              <span class="version-arrow" aria-hidden="true">→</span>
+              <div class="version" id="current-record"><span id="current-version-label">Current</span><code id="current-version">–</code></div>
+            </div>
+            <div class="agent-result">
+              <div class="result-title"><h3 id="finding-title">Agent finding</h3><span id="agent-source"></span></div>
+              <p id="finding"></p>
+            </div>
+            <div class="callback">
+              <p id="verification-detail"></p>
+              <span id="callback-contact" class="callback-contact" hidden></span>
+              <button class="primary verify" id="verify" type="button" hidden>Confirm simulated callback</button>
+            </div>
+            <details class="receipt disclosure" id="receipt" hidden>
+              <summary><span class="chevron" aria-hidden="true"></span><span id="receipt-label">Investigation evidence</span></summary>
+              <ul id="evidence" class="evidence"></ul>
+            </details>
+          </div>
+        </section>
+      </div>
+
+      <div class="lineage-strip">
+        <details id="lineage" hidden>
+          <summary><strong>Stream Lineage</strong><span class="lineage-hint" id="lineage-scope"></span><span id="lineage-preview" class="lineage-preview"></span><span class="chevron" aria-hidden="true"></span></summary>
+          <div class="lineage-body" id="lineage-body">
+            <p id="lineage-status" role="status"></p>
+            <h3 id="lineage-provenance" hidden></h3>
+            <ul id="lineage-flows" aria-labelledby="lineage-provenance"></ul>
+            <button id="lineage-refresh" class="text-button" type="button" hidden>Refresh lineage</button>
+          </div>
+        </details>
+        <a id="lineage-console" target="_blank" rel="noopener noreferrer" aria-label="Open Stream Lineage in Confluent Cloud (new tab)" hidden>Open in Confluent <span aria-hidden="true">↗</span></a>
+      </div>
+
+      <details class="audit disclosure">
+        <summary><span class="chevron" aria-hidden="true"></span>Event log<span id="ledger-tally"></span></summary>
+        <div class="audit-meta"><span>Run ID <code id="run-id">Awaiting run</code></span><span id="batch-clock">Ledger check · –</span></div>
         <ol id="events" class="events" aria-label="Event log, most recent first"><li class="empty-event">Events will appear as the batch runs.</li></ol>
-      </section>
-
-      <section class="panel review" aria-labelledby="review-title">
-        <div class="section-head"><div><h2 id="review-title">Exception review</h2><p id="review-description">Supplier change investigation</p></div><span id="case-state" class="pill">Standby</span></div>
-        <div id="empty-case" class="empty-case">
-          <div class="gate-art" aria-hidden="true"><div class="wire wire-a"></div><div class="wire wire-b"></div><div class="wire wire-c"></div><div class="gate"></div><div class="terminal"></div></div>
-          <strong>No open exception</strong><p>Start a batch to introduce a beneficiary change and inspect the agent’s evidence.</p>
-        </div>
-        <div id="case" hidden>
-          <div class="source-note"><div class="minor">Incoming supplier note</div><blockquote id="note"></blockquote></div>
-          <div class="invoice-line"><div><span class="minor">Invoice</span><strong id="invoice-id">–</strong></div><div><span class="minor">Beneficiary record</span><strong id="versions">–</strong></div></div>
-          <div class="agent-result"><div class="result-title"><h3>Agent finding</h3><span id="agent-source"></span></div><p id="finding"></p><ul id="evidence" class="evidence"></ul></div>
-          <button id="verify" class="verify" type="button" hidden>Confirm simulated callback <span aria-hidden="true">→</span></button>
-          <p id="verification-detail" class="verification-detail"></p>
-        </div>
-      </section>
+      </details>
     </div>
-    <footer><span class="footer-brand">Before the Wire</span><span>Simulated accounts payable · SGD</span></footer>
   </main>
-  <noscript>JavaScript is required to run a payment scenario.</noscript>
+
+  <dialog id="batch-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-heading"><h2 id="dialog-title">Start a payment batch</h2><button type="button" class="close-dialog" id="close-batch" aria-label="Close batch setup">×</button></div>
+    <form id="scenario">
+      <label for="supplier">Supplier to change<select id="supplier" name="supplier_id"><option>Loading suppliers…</option></select></label>
+      <label for="batch">Batch size<select id="batch" name="count"><option value="100">100 payments</option><option value="1000">1,000 payments</option></select></label>
+      <label for="mode">Execution<select id="mode" name="mode" aria-describedby="mode-help"><option value="local">Local rehearsal</option><option value="live">Live Confluent</option></select></label>
+      <p id="mode-help" class="mode-help" hidden></p>
+      <p id="batch-error" class="error" role="alert" hidden></p>
+      <button class="primary" type="submit" id="launch" disabled>Start batch</button>
+    </form>
+  </dialog>
+  <noscript>Enable JavaScript to run a payment batch.</noscript>
 </body>
 </html>
