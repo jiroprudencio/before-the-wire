@@ -1,0 +1,221 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="wQH0yeB0cJZiW8qtoy76" name="Before the Wire">
+    <mxGraphModel grid="0" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" pageScale="1" pageWidth="1380" pageHeight="730" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=45;fontColor=#172635;fontStyle=1;" value="Before the Wire" vertex="1">
+          <mxGeometry height="64" width="800" x="30" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=23;fontColor=#1A6C9B;fontStyle=0;" value="A supplier changes bank details. Which payment should accounts payable hold?" vertex="1">
+          <mxGeometry height="37" width="1295" x="33" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="cloud" parent="1" style="rounded=1;arcSize=11;whiteSpace=wrap;html=0;strokeWidth=2;fillColor=#EEF7FC;strokeColor=#9DB7C9;dashed=1;dashPattern=7 5;arcSize=8;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="442" width="854" x="257" y="143" as="geometry" />
+        </mxCell>
+        <mxCell id="scope-local" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=14;fontColor=#3B5367;fontStyle=1;" value="PAYMENT APP" vertex="1">
+          <mxGeometry height="23" width="203" x="32" y="154" as="geometry" />
+        </mxCell>
+        <mxCell id="scope-cloud" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=14;fontColor=#1A6C9B;fontStyle=1;" value="CONFLUENT CLOUD" vertex="1">
+          <mxGeometry height="23" width="240" x="282" y="154" as="geometry" />
+        </mxCell>
+        <mxCell id="scope-output" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=14;fontColor=#3B5367;fontStyle=1;" value="OPERATOR" vertex="1">
+          <mxGeometry height="23" width="205" x="1143" y="154" as="geometry" />
+        </mxCell>
+        <mxCell id="ledger" parent="1" style="rounded=1;arcSize=11;whiteSpace=wrap;html=0;strokeWidth=2;fillColor=#FAF1D5;strokeColor=#172635;" value="" vertex="1">
+          <mxGeometry height="151" width="197" x="29" y="209" as="geometry" />
+        </mxCell>
+        <mxCell id="ledger-kicker" parent="ledger" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=12;fontColor=#364C5E;fontStyle=1;" value="SQLITE LEDGER" vertex="1">
+          <mxGeometry height="17" width="171" x="13" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="ledger-head" parent="ledger" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=21;fontColor=#172635;fontStyle=1;" value="Release gate" vertex="1">
+          <mxGeometry height="27" width="171" x="13" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="ledger-body" parent="ledger" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=16;fontColor=#172635;fontStyle=0;" value="Compare approved&#xa;and current bank&#xa;detail versions." vertex="1">
+          <mxGeometry height="65" width="171" x="13" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="exception" parent="1" style="rounded=1;arcSize=11;whiteSpace=wrap;html=0;strokeWidth=2;fillColor=#FFEA9C;strokeColor=#172635;" value="" vertex="1">
+          <mxGeometry height="151" width="209" x="281" y="209" as="geometry" />
+        </mxCell>
+        <mxCell id="exception-kicker" parent="exception" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=12;fontColor=#364C5E;fontStyle=1;" value="KAFKA TOPIC" vertex="1">
+          <mxGeometry height="17" width="183" x="13" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="exception-head" parent="exception" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=21;fontColor=#172635;fontStyle=1;" value="Payment held" vertex="1">
+          <mxGeometry height="27" width="183" x="13" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="exception-body" parent="exception" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=16;fontColor=#172635;fontStyle=0;" value="Changed details put&#xa;one invoice on hold." vertex="1">
+          <mxGeometry height="42" width="183" x="13" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="exception-resource" parent="exception" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=14;fontColor=#2C485E;fontStyle=0;" value="btw_exceptions" vertex="1">
+          <mxGeometry height="18" width="183" x="13" y="124" as="geometry" />
+        </mxCell>
+        <mxCell id="agent" parent="1" style="rounded=1;arcSize=11;whiteSpace=wrap;html=0;strokeWidth=2;fillColor=#BDEDC2;strokeColor=#172635;" value="" vertex="1">
+          <mxGeometry height="176" width="263" x="542" y="197" as="geometry" />
+        </mxCell>
+        <mxCell id="agent-kicker" parent="agent" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=12;fontColor=#364C5E;fontStyle=1;" value="FLINK STREAMING AGENT" vertex="1">
+          <mxGeometry height="17" width="237" x="13" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="agent-head" parent="agent" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=21;fontColor=#172635;fontStyle=1;" value="Investigate the hold" vertex="1">
+          <mxGeometry height="27" width="237" x="13" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="agent-body" parent="agent" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=16;fontColor=#172635;fontStyle=0;" value="Match the supplier’s note&#xa;to an invoice and explain&#xa;the version change." vertex="1">
+          <mxGeometry height="65" width="237" x="13" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="agent-resource" parent="agent" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=14;fontColor=#2C485E;fontStyle=0;" value="btw_payment_investigator" vertex="1">
+          <mxGeometry height="18" width="237" x="13" y="149" as="geometry" />
+        </mxCell>
+        <mxCell id="finding" parent="1" style="rounded=1;arcSize=11;whiteSpace=wrap;html=0;strokeWidth=2;fillColor=#AEDAF7;strokeColor=#172635;" value="" vertex="1">
+          <mxGeometry height="151" width="226" x="862" y="209" as="geometry" />
+        </mxCell>
+        <mxCell id="finding-kicker" parent="finding" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=12;fontColor=#364C5E;fontStyle=1;" value="KAFKA TOPIC" vertex="1">
+          <mxGeometry height="17" width="200" x="13" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="finding-head" parent="finding" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=21;fontColor=#172635;fontStyle=1;" value="Agent finding" vertex="1">
+          <mxGeometry height="27" width="200" x="13" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="finding-body" parent="finding" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=16;fontColor=#172635;fontStyle=0;" value="Invoice match and reason&#xa;for an operator callback." vertex="1">
+          <mxGeometry height="42" width="200" x="13" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="finding-resource" parent="finding" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=14;fontColor=#2C485E;fontStyle=0;" value="btw_findings" vertex="1">
+          <mxGeometry height="18" width="200" x="13" y="124" as="geometry" />
+        </mxCell>
+        <mxCell id="dashboard" parent="1" style="rounded=1;arcSize=11;whiteSpace=wrap;html=0;strokeWidth=2;fillColor=#FFD3DA;strokeColor=#172635;" value="" vertex="1">
+          <mxGeometry height="151" width="209" x="1143" y="209" as="geometry" />
+        </mxCell>
+        <mxCell id="dashboard-kicker" parent="dashboard" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=12;fontColor=#364C5E;fontStyle=1;" value="PAYMENT CONTROL ROOM" vertex="1">
+          <mxGeometry height="17" width="183" x="13" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="dashboard-head" parent="dashboard" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=21;fontColor=#172635;fontStyle=1;" value="Review evidence" vertex="1">
+          <mxGeometry height="27" width="183" x="13" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="dashboard-body" parent="dashboard" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=16;fontColor=#172635;fontStyle=0;" value="See the held invoice,&#xa;finding, and MCP receipt." vertex="1">
+          <mxGeometry height="42" width="183" x="13" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="unaffected" parent="1" style="rounded=1;arcSize=11;whiteSpace=wrap;html=0;strokeWidth=2;fillColor=#F9F2DB;strokeColor=#172635;" value="" vertex="1">
+          <mxGeometry height="136" width="197" x="29" y="427" as="geometry" />
+        </mxCell>
+        <mxCell id="unaffected-kicker" parent="unaffected" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=12;fontColor=#364C5E;fontStyle=1;" value="MATCHING DETAILS" vertex="1">
+          <mxGeometry height="17" width="171" x="13" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="unaffected-head" parent="unaffected" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=21;fontColor=#172635;fontStyle=1;" value="Record releases" vertex="1">
+          <mxGeometry height="27" width="171" x="13" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="unaffected-body" parent="unaffected" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=16;fontColor=#172635;fontStyle=0;" value="The other 99 invoices&#xa;clear immediately." vertex="1">
+          <mxGeometry height="42" width="171" x="13" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="context" parent="1" style="rounded=1;arcSize=11;whiteSpace=wrap;html=0;strokeWidth=2;fillColor=#FFEA9C;strokeColor=#172635;" value="" vertex="1">
+          <mxGeometry height="136" width="209" x="281" y="427" as="geometry" />
+        </mxCell>
+        <mxCell id="context-kicker" parent="context" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=12;fontColor=#364C5E;fontStyle=1;" value="LIGHTNING TABLE" vertex="1">
+          <mxGeometry height="17" width="183" x="13" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="context-head" parent="context" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=21;fontColor=#172635;fontStyle=1;" value="Invoice context" vertex="1">
+          <mxGeometry height="27" width="183" x="13" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="context-body" parent="context" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=16;fontColor=#172635;fontStyle=0;" value="Supplier, shipment, and&#xa;beneficiary versions." vertex="1">
+          <mxGeometry height="42" width="183" x="13" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="context-resource" parent="context" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=14;fontColor=#2C485E;fontStyle=0;" value="btw_invoice_context" vertex="1">
+          <mxGeometry height="18" width="183" x="13" y="109" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp" parent="1" style="rounded=1;arcSize=11;whiteSpace=wrap;html=0;strokeWidth=2;fillColor=#E7D2F3;strokeColor=#172635;" value="" vertex="1">
+          <mxGeometry height="136" width="263" x="542" y="427" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-kicker" parent="mcp" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=12;fontColor=#364C5E;fontStyle=1;" value="REAL-TIME CONTEXT ENGINE" vertex="1">
+          <mxGeometry height="17" width="237" x="13" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-head" parent="mcp" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=21;fontColor=#172635;fontStyle=1;" value="Read-only lookup" vertex="1">
+          <mxGeometry height="27" width="237" x="13" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-body" parent="mcp" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=16;fontColor=#172635;fontStyle=0;" value="MCP tool queries this run’s&#xa;invoice records." vertex="1">
+          <mxGeometry height="42" width="237" x="13" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="mcp-resource" parent="mcp" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=14;fontColor=#2C485E;fontStyle=0;" value="btw-rtce  /  queryData" vertex="1">
+          <mxGeometry height="18" width="237" x="13" y="109" as="geometry" />
+        </mxCell>
+        <mxCell id="trace" parent="1" style="rounded=1;arcSize=11;whiteSpace=wrap;html=0;strokeWidth=2;fillColor=#AEDAF7;strokeColor=#172635;" value="" vertex="1">
+          <mxGeometry height="136" width="226" x="862" y="427" as="geometry" />
+        </mxCell>
+        <mxCell id="trace-kicker" parent="trace" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=12;fontColor=#364C5E;fontStyle=1;" value="KAFKA TOPIC" vertex="1">
+          <mxGeometry height="17" width="200" x="13" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="trace-head" parent="trace" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=21;fontColor=#172635;fontStyle=1;" value="Tool-call trace" vertex="1">
+          <mxGeometry height="27" width="200" x="13" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="trace-body" parent="trace" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=16;fontColor=#172635;fontStyle=0;" value="Request ID, lookup result,&#xa;and tool latency." vertex="1">
+          <mxGeometry height="42" width="200" x="13" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="trace-resource" parent="trace" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=14;fontColor=#2C485E;fontStyle=0;" value="btw_agent_trace" vertex="1">
+          <mxGeometry height="18" width="200" x="13" y="109" as="geometry" />
+        </mxCell>
+        <mxCell id="callback" parent="1" style="rounded=1;arcSize=11;whiteSpace=wrap;html=0;strokeWidth=2;fillColor=#FFD3DA;strokeColor=#172635;" value="" vertex="1">
+          <mxGeometry height="136" width="209" x="1143" y="427" as="geometry" />
+        </mxCell>
+        <mxCell id="callback-kicker" parent="callback" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=12;fontColor=#364C5E;fontStyle=1;" value="SIMULATED CALLBACK" vertex="1">
+          <mxGeometry height="17" width="183" x="13" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="callback-head" parent="callback" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=21;fontColor=#172635;fontStyle=1;" value="Verify and release" vertex="1">
+          <mxGeometry height="27" width="183" x="13" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="callback-body" parent="callback" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=16;fontColor=#172635;fontStyle=0;" value="Confirm the new version.&#xa;SQLite rechecks it before&#xa;recording the release." vertex="1">
+          <mxGeometry height="59" width="183" x="13" y="65" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-branch-label" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=13;fontColor=#245F7B;fontStyle=0;" value="Versions match" vertex="1">
+          <mxGeometry height="21" width="115" x="137" y="381" as="geometry" />
+        </mxCell>
+        <mxCell id="lineage-band" parent="1" style="rounded=1;arcSize=11;whiteSpace=wrap;html=0;strokeWidth=2;fillColor=#F3EAF9;strokeColor=#C2ABCD;dashed=1;dashPattern=5 3;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="56" width="854" x="257" y="607" as="geometry" />
+        </mxCell>
+        <mxCell id="lineage-title" parent="lineage-band" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=18;fontColor=#172635;fontStyle=1;" value="Stream Lineage" vertex="1">
+          <mxGeometry height="31" width="143" x="17" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="lineage-path" parent="lineage-band" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=17;fontColor=#172635;fontStyle=0;" value="btw_exceptions  →  btw-investigate-v1  →  btw_findings" vertex="1">
+          <mxGeometry height="31" width="640" x="188" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="caption" parent="1" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;whiteSpace=nowrap;overflow=visible;fontFamily=Arial;fontSize=16;fontColor=#415565;fontStyle=0;" value="In the Meridian demo, S$186,400 stays on hold until the callback. All payments and bank changes are simulated." vertex="1">
+          <mxGeometry height="30" width="1320" x="31" y="684" as="geometry" />
+        </mxCell>
+        <mxCell id="held-path" edge="1" parent="1" source="ledger" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;endArrow=block;endFill=1;strokeWidth=2.5;strokeColor=#1A6C9B;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="exception" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="unaffected-path" edge="1" parent="1" source="ledger" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;endArrow=block;endFill=1;strokeWidth=2.5;strokeColor=#1A6C9B;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="unaffected" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="run-agent" edge="1" parent="1" source="exception" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;endArrow=block;endFill=1;strokeWidth=2.5;strokeColor=#1A6C9B;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="agent" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="write-finding" edge="1" parent="1" source="agent" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;endArrow=block;endFill=1;strokeWidth=2.5;strokeColor=#1A6C9B;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="finding" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="consume-finding" edge="1" parent="1" source="finding" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;endArrow=block;endFill=1;strokeWidth=2.5;strokeColor=#1A6C9B;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="dashboard" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="query-and-return" edge="1" parent="1" source="agent" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;endArrow=block;endFill=1;strokeWidth=2.5;strokeColor=#1A6C9B;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;startArrow=block;startFill=1;" target="mcp" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="read-context" edge="1" parent="1" source="context" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;endArrow=block;endFill=1;strokeWidth=2.5;strokeColor=#1A6C9B;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="mcp" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="record-trace" edge="1" parent="1" source="agent" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;endArrow=block;endFill=1;strokeWidth=2.5;strokeColor=#1A6C9B;exitX=1;exitY=0.81;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="trace" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="831" y="340" />
+              <mxPoint x="831" y="495" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="display-receipt" edge="1" parent="1" source="trace" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;endArrow=block;endFill=1;strokeWidth=2.5;strokeColor=#1A6C9B;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.84;entryDx=0;entryDy=0;" target="dashboard" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1119" y="495" />
+              <mxPoint x="1119" y="336" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="callback-path" edge="1" parent="1" source="dashboard" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=0;endArrow=block;endFill=1;strokeWidth=2.5;strokeColor=#1A6C9B;exitX=0.57;exitY=1;exitDx=0;exitDy=0;entryX=0.57;entryY=0;entryDx=0;entryDy=0;" target="callback" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
