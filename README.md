@@ -1,20 +1,33 @@
 # Before the Wire
 
-Before the Wire is an accounts payable demo built for the Confluent Streamhouse AI Day hackathon on 3 December 2026. A supplier sends new bank details after an invoice has been approved. The ledger holds the affected payment and releases the rest of the batch.
+A genuine invoice can still be paid into a scammer’s bank account. Between 1 January and 20 May 2026, the Singapore Police Force reported **at least 66 cases and at least S$19 million in losses** involving fraudulent requests to change vendors’ payment details. [Read the police advisory](https://www.police.gov.sg/media-hub/news/2026/05/20260520_police_advisory_on_business_email_compromise_scams_involving_requests_to_update_vendors)
 
-In live mode, the hold sends an exception to Kafka. A Flink Streaming Agent uses the Model Context Protocol (MCP) to look up the supplier’s shipment in a Lightning Table and identify the invoice. An operator reviews the match and confirms the new details through a simulated callback. Across two live runs, the ledger held **S$279,250 in simulated payments** and released **1,098 unaffected payments**. [Watch the 25-second demo and follow the walkthrough](hackathon/README.md) · [Inspect the run records](hackathon/README.md#verified-live-runs)
+Before the Wire helps accounts payable teams hold an affected payment while the rest of the batch clears. Built for Confluent Streamhouse AI Day, the prototype follows a supplier’s last-minute note about a Tuas dry-dock delivery. The note gives no invoice number.
 
-## Try the Payment Demo
+https://github.com/user-attachments/assets/5118ba1b-65a2-43f5-8ead-aeb662f36d98
 
-From the repository root, start the local rehearsal with Docker Compose. It runs without cloud credentials.
+The 25-second demo follows one simulated S$186,400 payment through the dashboard. [Download the video](docs/demo.mp4?raw=true) · [View the dashboard still](docs/dashboard.jpg)
+
+## The Payment Decision
+
+The ledger checks the bank-account version approved on each invoice against the current supplier record. A mismatch holds the payment immediately. A Confluent Streaming Agent uses the shipment reference to find the invoice and show the operator its evidence. To release the payment, the operator confirms the new account through a simulated call to the supplier’s contact already on file.
+
+In two live Confluent runs with fictional suppliers, the ledger held **two payments totalling S$279,250** and cleared **1,098 unaffected payments**. All transfers and callbacks are simulated.
+
+## Run Locally
+
+With Docker Compose installed, start the dashboard from a fresh clone.
 
 ```sh
-docker compose -f hackathon/compose.yaml up --build -d --wait
+git clone https://github.com/jiroprudencio/before-the-wire.git
+cd before-the-wire
+docker compose up --build -d --wait
 ```
 
-Open the [payment control room](http://127.0.0.1:8021), select **Start batch**, and choose **Local rehearsal**. To run the agent in your own Confluent Cloud environment, follow the [live deployment guide](hackathon/cloud/README.md).
+Open the [payment control room](http://127.0.0.1:8021). Choose **Start batch → Meridian Marine Supplies → 100 payments → Local rehearsal**. Expect **99 released** and **one on hold**. Confirm the simulated callback to release the last payment. Rehearsal runs without cloud credentials. Stop it with `docker compose down`.
 
-## Repository Guide
+## Engineering
 
-- **[`hackathon/`](hackathon/)** contains the Before the Wire app, its Flink SQL, and the demo evidence. [View the version submitted for judging](https://github.com/jiroprudencio/confluent-streamhouse-ai-day/tree/accc7fcb31a092850c67d3432cadbf990738c2e5/hackathon)
-- **`quickstart-streamhouse/`** is Confluent’s pinned workshop submodule. In the **F1 Agentic Pit Decisions** lab at Streamhouse AI Day, a simulator streams tyre temperatures from car #88 at Silverstone, and a Flink Streaming Agent recommends when to pit. Before the Wire reuses the lab’s cloud setup for its live payment investigations. [Confluent’s F1 lab walkthrough](https://github.com/confluentinc/quickstart-streamhouse/blob/65ebf3db35200fda9b4bb12ca64eadd8c06879ae/docs/agentic-pit-decisions/walkthrough.md)
+Python, FastAPI, and WebSockets serve the dashboard. SQLite stores amounts in integer cents and enforces one release receipt per invoice per batch. In live mode, Kafka and Flink carry the exception to a Streaming Agent, which queries a Lightning Table through the Model Context Protocol (MCP). Avro schemas are registered in Confluent Schema Registry.
+
+Run the tests with `uv run --locked pytest -q`. They cover changed account details, duplicate callbacks, concurrent release attempts, and the agent’s read-only role. [Workflow diagram](docs/workflow.svg) · [Confluent setup and results](cloud/README.md)
