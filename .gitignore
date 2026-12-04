@@ -1,11 +1,28 @@
-/.tools/
-/.venv/
+# Credentials and local infrastructure
+.secrets/
+*.env
 .env
 .env.*
-credentials.env
+*.pem
+*.key
+.terraform/
 *.tfstate
 *.tfstate.*
 *.tfvars
-.terraform/
-/docs/ai-use-appendix.md
-/docs/ai-workflow-report.md
+*.tfvars.json
+.tools/
+quickstart-streamhouse/
+
+# Local ledgers, Python tooling, and personal working files
+.state/
+*.sqlite*
+*.db
+*.db-shm
+*.db-wal
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+AGENTS.md
+.br_workspace/
+brag-output*/

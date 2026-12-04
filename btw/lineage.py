@@ -15,7 +15,7 @@ STATEMENT: Path = Path(__file__).resolve().parents[1] / "cloud" / "06-investigat
 
 
 def read_lineage() -> dict[str, Any]:
-    """Fetch the declared topic flow for the configured workshop deployment.
+    """Fetch the declared topic flow for the configured Confluent deployment.
 
     Returns:
         The native console URL, SQL-backed relationships, and lookup status.
@@ -23,7 +23,7 @@ def read_lineage() -> dict[str, Any]:
     result: dict[str, Any] = {
         "status": "unconfigured",
         "source": None,
-        "message": "Open a deployment with a workshop credential card to explore lineage.",
+        "message": "Configure a Confluent credential card to explore your deployment’s lineage.",
         "console_url": None,
         "nodes": [],
         "edges": [],
@@ -75,7 +75,7 @@ def read_lineage() -> dict[str, Any]:
             or sql.replace("\r\n", "\n").strip().removesuffix(";") != expected
         ):
             result["message"] = (
-                "The deployed statement differs from this walkthrough. Inspect its current flow in Confluent Cloud."
+                "The deployed statement differs from the local SQL. Inspect its current flow in Confluent Cloud."
             )
             return result
     except (requests.RequestException, ValueError, KeyError, TypeError, OSError):

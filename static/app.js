@@ -66,8 +66,8 @@ function configureForm(snapshot) {
   liveOption.textContent = liveOption.disabled ? "Live Confluent (setup required)" : "Live Confluent";
   if (liveOption.disabled && el("mode").value === "live") el("mode").value = "local";
   text("mode-help", !snapshot.live_available
-    ? "For live runs, start Docker with compose.yaml and compose.live.yaml, or set F1_CREDS to the workshop card when running Python."
-    : !snapshot.mcp_query_confirmed ? "Workshop card configured. Run cloud/smoke.py to check the connection and record a live MCP receipt." : "");
+    ? "For live runs, start Docker with compose.yaml and compose.live.yaml, or set F1_CREDS to your Confluent credential card when running Python."
+    : !snapshot.mcp_query_confirmed ? "Confluent credentials configured. Run cloud/smoke.py to check the connection and record a live MCP receipt." : "");
   el("mode-help").hidden = !el("mode-help").textContent;
   const locked = busy || snapshot.status === "processing" || !suppliers.length;
   el("open-batch").disabled = !suppliers.length;

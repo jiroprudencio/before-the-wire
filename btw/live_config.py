@@ -9,7 +9,7 @@ from typing import Any
 from dotenv import dotenv_values
 
 ROOT: Path = Path(__file__).resolve().parents[1]
-CARD: Path = ROOT.parent / "quickstart-streamhouse/tmp/agentic-pit-decisions-card.env"
+CARD: Path = ROOT / ".secrets" / "confluent.env"
 SMOKE_MARKER: Path = ROOT / ".state/cloud-ready.json"
 REQUIRED_FIELDS: frozenset[str] = frozenset(
     {
@@ -27,7 +27,7 @@ REQUIRED_FIELDS: frozenset[str] = frozenset(
     }
 )
 SETUP_HELP: str = (
-    "Live Confluent requires the workshop credential card. Start Docker with "
+    "Live Confluent requires a Confluent credential card. Start Docker with "
     "compose.live.yaml alongside compose.yaml, or set F1_CREDS for Python."
 )
 
@@ -41,10 +41,10 @@ def transport_card(path: Path) -> dict[str, str]:
     """Read and validate the fields used by the Kafka, registry, and query clients.
 
     Args:
-        path: Workshop credential card to read.
+        path: Confluent credential card to read.
 
     Returns:
-        The populated card fields with their workshop prefix removed.
+        The populated card fields with their F1 prefix removed.
 
     Raises:
         RuntimeError: A required field or the card itself is unavailable.
@@ -67,7 +67,7 @@ def deployment_scope(card: dict[str, str]) -> dict[str, str]:
     """Return public identifiers for the deployment used in a live investigation.
 
     Args:
-        card: Validated workshop transport card.
+        card: Validated Confluent transport card.
 
     Returns:
         Cluster, environment, and region for the smoke receipt.

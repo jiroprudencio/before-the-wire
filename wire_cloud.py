@@ -68,7 +68,7 @@ def _await_context(
     """Wait for the live context rows before triggering the streaming agent.
 
     Args:
-        card: Workshop credentials.
+        card: Confluent credentials.
         run_id: Isolated replay identifier.
         keys: Invoice IDs expected in the query response.
         deadline: Monotonic clock deadline.

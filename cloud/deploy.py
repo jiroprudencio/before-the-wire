@@ -1,11 +1,9 @@
-"""Deploy the Before the Wire statements into the workshop's existing compute pool."""
+"""Deploy the Before the Wire statements into an existing Confluent Cloud compute pool."""
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
-import shutil
 import subprocess
 import sys
 import time
@@ -16,9 +14,11 @@ from uuid import uuid4
 import requests
 from dotenv import dotenv_values
 
-ROOT: Path = Path(__file__).resolve().parents[2]
 SQL_DIR: Path = Path(__file__).resolve().parent
-CARD: Path = ROOT / "quickstart-streamhouse" / "tmp" / "agentic-pit-decisions-card.env"
+sys.path.insert(0, str(SQL_DIR.parent))
+
+from btw.live_config import card_path
+
 PIPELINE: str = "btw-investigate-v1"
 
 
@@ -34,11 +34,10 @@ def cli(arguments: list[str]) -> Any:
     Raises:
         RuntimeError: A required command failed.
     """
-    binary: str = shutil.which("confluent") or str(ROOT / ".tools/bin/confluent.exe")
     command: str = " ".join(arguments[:3])
     try:
         result: subprocess.CompletedProcess[str] = subprocess.run(
-            [binary, *arguments, "-o", "json"],
+            ["confluent", *arguments, "-o", "json"],
             capture_output=True,
             text=True,
             timeout=90,
@@ -54,7 +53,7 @@ def cli(arguments: list[str]) -> Any:
     if result.returncode:
         raise RuntimeError(
             f"Confluent CLI could not run {command}. Check confluent login, CLI version, "
-            "and your permissions in the workshop environment."
+            "and your permissions in the Confluent environment."
         )
     try:
         return json.loads(result.stdout) if result.stdout.strip() else None
@@ -65,7 +64,7 @@ def cli(arguments: list[str]) -> Any:
 
 
 def read_card(action: str) -> dict[str, str]:
-    """Load the workshop credentials needed for the requested action.
+    """Load the Confluent credentials needed for the requested action.
 
     Args:
         action: Deploy, status, or stop.
@@ -76,16 +75,16 @@ def read_card(action: str) -> dict[str, str]:
     Raises:
         RuntimeError: The card cannot be read or lacks a required field.
     """
-    path: Path = Path(os.environ.get("F1_CREDS") or CARD)
+    path: Path = card_path()
     if not path.is_file():
         raise RuntimeError(
-            "Workshop card missing. Deploy the Agentic Pit Decisions lab or set F1_CREDS to its card."
+            "Missing Confluent card. Set F1_CREDS to its path or provide .secrets/confluent.env."
         )
     try:
         values: dict[str, str | None] = dotenv_values(path)
     except (OSError, UnicodeError):
         raise RuntimeError(
-            "Cannot read the workshop card. Check F1_CREDS and file permissions."
+            "Cannot read the Confluent card. Check F1_CREDS and file permissions."
         ) from None
     card: dict[str, str] = {
         k.removeprefix("F1_"): v
@@ -114,9 +113,9 @@ def read_card(action: str) -> dict[str, str]:
     missing: list[str] = sorted("F1_" + name for name in required.difference(card))
     if missing:
         raise RuntimeError(
-            "Workshop card is missing "
+            "Confluent card is missing "
             + ", ".join(missing)
-            + ". Restore the card or rerun the workshop deployer."
+            + ". Check the exported credential card."
         )
     return card
 
@@ -126,7 +125,7 @@ def check_pipeline(statement: dict[str, Any], card: dict[str, str], sql: str) ->
 
     Args:
         statement: Flink statement returned by the API.
-        card: Validated workshop credential fields.
+        card: Validated Confluent credential fields.
         sql: Expected SQL for this pipeline.
 
     Raises:
@@ -152,7 +151,7 @@ def lightning(card: dict[str, str]) -> None:
     """Enable the invoice Lightning Table and report its provisioning phase.
 
     Args:
-        card: Validated workshop credential fields.
+        card: Validated Confluent credential fields.
 
     Raises:
         RuntimeError: The CLI cannot inspect or enable the Lightning Table.
@@ -221,7 +220,7 @@ def run(action: str) -> None:
     if action == "status":
         if current.status_code == 404:
             raise RuntimeError(
-                f"{PIPELINE} is missing. Deploy the hackathon SQL in the workshop environment."
+                f"{PIPELINE} is missing. Deploy the SQL in your Confluent environment."
             )
         phase: str = current.json()["status"]["phase"]
         if phase != "RUNNING":
@@ -293,7 +292,7 @@ def run(action: str) -> None:
         )
     if current.status_code != 404 and current.json()["status"]["phase"] == "RUNNING":
         lightning(card)
-        print(f"Reusing {PIPELINE} RUNNING in the configured workshop.", flush=True)
+        print(f"Reusing {PIPELINE} RUNNING in the configured environment.", flush=True)
         return
 
     path: Path
@@ -353,5 +352,5 @@ if __name__ == "__main__":
         )
         sys.exit(
             f"Flink API request failed{f' (HTTP {code})' if code else ''}. "
-            "Check the workshop endpoint, credentials, permissions, and Flink workspace."
+            "Check the Confluent endpoint, credentials, permissions, and Flink workspace."
         )
