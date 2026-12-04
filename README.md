@@ -14,6 +14,10 @@ The ledger checks the bank-account version approved on each invoice against the 
 
 In two live Confluent runs with fictional suppliers, the ledger held **two payments totalling S$279,250** and cleared **1,098 unaffected payments**. All transfers and callbacks are simulated.
 
+[![The ledger holds the affected payment while a Confluent Streaming Agent finds the invoice. An operator verifies the new account before release.](docs/workflow.svg)](docs/workflow.svg)
+
+[Editable draw.io source](docs/workflow.drawio)
+
 ## Run Locally
 
 With Docker Compose installed, start the dashboard from a fresh clone.
@@ -30,4 +34,4 @@ Open the [payment control room](http://127.0.0.1:8021). Choose **Start batch →
 
 Python, FastAPI, and WebSockets serve the dashboard. SQLite stores amounts in integer cents and enforces one release receipt per invoice per batch. In live mode, Kafka and Flink carry the exception to a Streaming Agent, which queries a Lightning Table through the Model Context Protocol (MCP). Avro schemas are registered in Confluent Schema Registry.
 
-Run the tests with `uv run --locked pytest -q`. They cover changed account details, duplicate callbacks, concurrent release attempts, and the agent’s read-only role. [Workflow diagram](docs/workflow.svg) · [Confluent setup and results](cloud/README.md)
+Run the tests with `uv run --locked pytest -q`. They cover changed account details, duplicate callbacks, concurrent release attempts, and the agent’s read-only role. [Confluent setup and results](cloud/README.md)
