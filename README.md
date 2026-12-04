@@ -10,7 +10,7 @@ The 25-second demo follows one simulated S$186,400 payment through the dashboard
 
 ## The Payment Decision
 
-The ledger checks the bank-account version approved on each invoice against the current supplier record. A mismatch holds the payment immediately. A Confluent Streaming Agent uses the shipment reference to find the invoice and show the operator its evidence. To release the payment, the operator confirms the new account through a simulated call to the supplier’s contact already on file.
+The ledger checks the bank-account version approved on each invoice against the current supplier record. A mismatch holds the payment immediately. In live mode, a Confluent Streaming Agent uses the shipment reference to find the invoice and show the operator its evidence. To release the payment, the operator confirms the new account through a simulated call to the supplier’s contact already on file.
 
 In two live Confluent runs with fictional suppliers, the ledger held **two payments totalling S$279,250** and cleared **1,098 unaffected payments**. All transfers and callbacks are simulated.
 
@@ -20,6 +20,8 @@ In two live Confluent runs with fictional suppliers, the ledger held **two payme
 
 ## Run Locally
 
+**Local rehearsal** uses Python to match the shipment reference in the supplier’s note to a sample invoice. It runs without cloud credentials. **Live Confluent** uses a Flink Streaming Agent to look up the invoice in a Lightning Table. Both modes use the same SQLite ledger to hold and release payments.
+
 With Docker Compose installed, start the dashboard from a fresh clone.
 
 ```sh
@@ -28,10 +30,10 @@ cd before-the-wire
 docker compose up --build -d --wait
 ```
 
-Open the [payment control room](http://127.0.0.1:8021). Choose **Start batch → Meridian Marine Supplies → 100 payments → Local rehearsal**. Expect **99 released** and **one on hold**. Confirm the simulated callback to release the last payment. Rehearsal runs without cloud credentials. Stop it with `docker compose down`.
+Open the [payment control room](http://127.0.0.1:8021). Choose **Start batch → Meridian Marine Supplies → 100 payments → Local rehearsal**. Expect **99 released** and **one on hold**. Confirm the simulated callback to release the last payment. Stop the dashboard with `docker compose down`.
 
 ## Engineering
 
 Python, FastAPI, and WebSockets serve the dashboard. SQLite stores amounts in integer cents and enforces one release receipt per invoice per batch. In live mode, Kafka and Flink carry the exception to a Streaming Agent, which queries a Lightning Table through the Model Context Protocol (MCP). Avro schemas are registered in Confluent Schema Registry.
 
-Run the tests with `uv run --locked pytest -q`. They cover changed account details, duplicate callbacks, concurrent release attempts, and the agent’s read-only role. [Confluent setup and results](cloud/README.md)
+The [test workflow](https://github.com/jiroprudencio/before-the-wire/actions/workflows/tests.yml) runs on every push. Run the same tests locally with `uv run --locked pytest -q`. They cover changed account details, duplicate callbacks, concurrent release attempts, and the agent’s read-only role. [Confluent setup and results](cloud/README.md)
