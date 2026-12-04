@@ -1,5 +1,6 @@
 """Regression checks for safe deployment into an existing workshop."""
 
+import json
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -56,11 +57,18 @@ def test_first_deployment(
         )
     }
     card["FLINK_REST_ENDPOINT"] = "https://flink.example"
+    card["RTCE_MCP_ENDPOINT"] = "https://rtce.example"
     monkeypatch.setattr(deploy, "read_card", lambda _: card)
     created: dict[str, dict[str, Any]] = {}
 
-    def post(_url: str, json: dict[str, Any], **_kwargs: Any) -> Mock:
+    connection_requests: list[dict[str, Any]] = []
+
+    def post(url: str, json: dict[str, Any], **kwargs: Any) -> Mock:
         """Store the submitted statement as the Flink API would."""
+        if url.endswith("/connections"):
+            assert kwargs["allow_redirects"] is False
+            connection_requests.append(json)
+            return Mock(status_code=201)
         name: str = json["name"]
         created[name] = {
             **json,
@@ -75,7 +83,7 @@ def test_first_deployment(
         result.json.return_value = created.get(name)
         return result
 
-    cli: Mock = Mock(side_effect=[[], {}, [], {"phase": "PROVISIONING"}])
+    cli: Mock = Mock(side_effect=[[], [], {"phase": "PROVISIONING"}])
     monkeypatch.setattr(deploy, "cli", cli)
     monkeypatch.setattr(deploy.requests, "post", post)
     monkeypatch.setattr(deploy.requests, "get", get)
@@ -86,10 +94,21 @@ def test_first_deployment(
     )
     assert [call.args[0][:3] for call in cli.call_args_list] == [
         ["flink", "connection", "list"],
-        ["flink", "connection", "create"],
         ["rtce", "rtce-topic", "list"],
         ["rtce", "rtce-topic", "create"],
     ]
+    assert len(connection_requests) == 1
+    connection: dict[str, Any] = connection_requests[0]
+    assert connection["name"] == "btw-rtce"
+    auth_data: dict[str, str] = connection["spec"]["auth_data"]
+    assert auth_data["kind"] == "PlaintextProvider"
+    assert json.loads(auth_data["data"]) == {
+        "AUTH_TYPE": "BASIC",
+        "USERNAME": card["RTCE_API_KEY"],
+        "PASSWORD": card["RTCE_API_SECRET"],
+        "TRANSPORT_TYPE": "STREAMABLE_HTTP",
+    }
+    assert card["RTCE_API_SECRET"] not in str(cli.call_args_list)
     assert "Wait for the Lightning Table to become ACTIVE" in capsys.readouterr().out
 
 
@@ -168,6 +187,6 @@ def test_cli_errors_hide_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     monkeypatch.setattr(deploy.subprocess, "run", Mock(return_value=process))
     with pytest.raises(RuntimeError) as error:
-        deploy.cli(["flink", "connection", "create", "--password", "secret-example"])
+        deploy.cli(["rtce", "rtce-topic", "list"])
     assert "confluent login" in str(error.value)
     assert "secret-example" not in str(error.value)

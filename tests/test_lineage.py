@@ -67,7 +67,7 @@ def test_deployed_lineage(
     response._content = json.dumps(payload).encode("utf-8")
     get: Mock = Mock(return_value=response)
     monkeypatch.setattr(lineage.requests, "get", get)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost") as client:
         view: dict[str, Any] = client.get("/api/lineage").json()
     assert view["status"] == expected_status
     assert "test-secret" not in json.dumps(view)

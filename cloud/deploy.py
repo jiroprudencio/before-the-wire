@@ -208,10 +208,13 @@ def run(action: str) -> None:
     """
     card: dict[str, str] = read_card(action)
     env: str = card["ENVIRONMENT_ID"]
-    base: str = (
-        f"{card['FLINK_REST_ENDPOINT'].rstrip('/')}/sql/v1/organizations/"
-        f"{card['ORGANIZATION_ID']}/environments/{env}/statements"
+    endpoint: str = card["FLINK_REST_ENDPOINT"].rstrip("/")
+    if not endpoint.startswith("https://"):
+        raise RuntimeError("The Flink REST endpoint must use HTTPS.")
+    environment_url: str = (
+        f"{endpoint}/sql/v1/organizations/{card['ORGANIZATION_ID']}/environments/{env}"
     )
+    base: str = f"{environment_url}/statements"
     auth: tuple[str, str] = (card["FLINK_API_KEY"], card["FLINK_API_SECRET"])
     pipeline_url: str = f"{base}/{PIPELINE}"
     current: requests.Response = requests.get(pipeline_url, auth=auth, timeout=30)
@@ -264,25 +267,37 @@ def run(action: str) -> None:
         (row for row in connections if row["name"] == "btw-rtce"), None
     )
     if connection is None:
-        cli(
-            [
-                "flink",
-                "connection",
-                "create",
-                "btw-rtce",
-                *scope,
-                "--type",
-                "mcp_server",
-                "--endpoint",
-                card["RTCE_MCP_ENDPOINT"],
-                "--username",
-                card["RTCE_API_KEY"],
-                "--password",
-                card["RTCE_API_SECRET"],
-                "--transport-type",
-                "STREAMABLE_HTTP",
-            ]
+        if not card["RTCE_MCP_ENDPOINT"].startswith("https://"):
+            raise RuntimeError("The MCP endpoint must use HTTPS.")
+        response: requests.Response = requests.post(
+            f"{environment_url}/connections",
+            auth=auth,
+            json={
+                "name": "btw-rtce",
+                "spec": {
+                    "connection_type": "MCP_SERVER",
+                    "endpoint": card["RTCE_MCP_ENDPOINT"],
+                    "auth_data": {
+                        "kind": "PlaintextProvider",
+                        "data": json.dumps(
+                            {
+                                "AUTH_TYPE": "BASIC",
+                                "USERNAME": card["RTCE_API_KEY"],
+                                "PASSWORD": card["RTCE_API_SECRET"],
+                                "TRANSPORT_TYPE": "STREAMABLE_HTTP",
+                            }
+                        ),
+                    },
+                },
+            },
+            timeout=30,
+            allow_redirects=False,
         )
+        if not 200 <= response.status_code < 300:
+            raise RuntimeError(
+                f"Flink could not create the MCP connection (HTTP {response.status_code}). "
+                "Check the Flink key's connection permissions and retry."
+            )
     elif (
         connection.get("type", "").upper() != "MCP_SERVER"
         or connection.get("endpoint") != card["RTCE_MCP_ENDPOINT"]

@@ -11,7 +11,9 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from btw.browser_access import BrowserOriginMiddleware
 from btw.ledger import Ledger
 from btw.live_config import SETUP_HELP, live_readiness
 
@@ -171,6 +173,12 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 
 app: FastAPI = FastAPI(title="Before the Wire", lifespan=lifespan)
+app.add_middleware(BrowserOriginMiddleware)
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=["localhost", "127.0.0.1", "[::1]"],
+    www_redirect=False,
+)
 app.mount(
     "/static", StaticFiles(directory=ROOT / "static", check_dir=False), name="static"
 )

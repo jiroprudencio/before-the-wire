@@ -6,6 +6,8 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.testclient import WebSocketDenialResponse
+from starlette.websockets import WebSocketDisconnect
 
 from app import app
 
@@ -18,7 +20,7 @@ def test_dashboard_contract(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
         monkeypatch: Isolate the application database.
     """
     monkeypatch.setenv("BTW_DATABASE", str(tmp_path / "api.sqlite3"))
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://localhost") as client:
         assert client.get("/api/state").json()["status"] == "idle"
         assert (
             client.post("/api/runs", json={"supplier_id": [], "count": 100}).status_code
@@ -36,7 +38,7 @@ def test_dashboard_contract(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
             == 409
         )
         expiry: float = monotonic() + 12
-        with client.websocket_connect(f"/ws?run_id={run}") as socket:
+        with client.websocket_connect(f"ws://localhost/ws?run_id={run}") as socket:
             while monotonic() < expiry:
                 state: dict[str, Any] = socket.receive_json()
                 if state["agent"]["status"] == "complete":
@@ -78,3 +80,31 @@ def test_dashboard_contract(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
         ]
         assert client.get("/api/runs/unknown/payments").status_code == 404
         assert client.get("/api/runs/unknown").status_code == 404
+
+
+def test_browser_access(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Enforce the local dashboard origin for writes and live ledger updates."""
+    monkeypatch.setenv("BTW_DATABASE", str(tmp_path / "browser.sqlite3"))
+    with TestClient(app, base_url="http://localhost:8020") as client:
+        assert client.get("/", headers={"host": "external.example"}).status_code == 400
+        assert client.get("http://[::1]/").status_code == 200
+        assert client.get("/").headers["X-Frame-Options"] == "DENY"
+        assert client.get("/static/index.html").headers["X-Frame-Options"] == "DENY"
+        with pytest.raises(WebSocketDenialResponse) as denied:
+            with client.websocket_connect("ws://external.example/ws"):
+                pass
+        assert denied.value.status_code == 400
+        for origin in ["null", "http://localhost:8021", "https://localhost:8020"]:
+            headers: dict[str, str] = {"origin": origin}
+            assert client.post("/api/runs", json={}, headers=headers).status_code == 403
+            with pytest.raises(WebSocketDisconnect) as rejected:
+                with client.websocket_connect(
+                    "ws://localhost:8020/ws", headers=headers
+                ):
+                    pass
+            assert rejected.value.code == 1008
+        allowed: dict[str, str] = {"origin": "http://localhost:8020"}
+        # The request reaches the endpoint's normal input validation.
+        assert client.post("/api/runs", json={}, headers=allowed).status_code == 422
+        with client.websocket_connect("ws://localhost:8020/ws", headers=allowed) as ws:
+            assert ws.receive_json()["status"] == "idle"

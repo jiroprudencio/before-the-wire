@@ -34,7 +34,7 @@ def test_readiness_and_live_start(
     read_card: Mock = Mock(wraps=live_config.transport_card)
     monkeypatch.setattr(live_config, "transport_card", read_card)
 
-    with TestClient(dashboard.app) as client:
+    with TestClient(dashboard.app, base_url="http://localhost") as client:
         assert live_config.live_readiness() == (False, False)
         refused = client.post("/api/runs", json=body)
         assert refused.status_code == 503 and "F1_CREDS" in refused.json()["detail"]
